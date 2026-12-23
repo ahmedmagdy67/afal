@@ -1011,7 +1011,7 @@
     if (!ROLE_AR[role]) role = 'student';
     if (cloud) {
       // server on: everyone (student, teacher, parent, school) signs in with Google; the same button creates the account the first time
-      openModal('<h2>' + (role === 'student' ? 'دخول الطالب' : role === 'teacher' ? 'دخول المعلّم' : role === 'parent' ? 'دخول وليّ الأمر' : 'دخول المدرسة') + '</h2>' +
+      openModal('<h2>' + (role === 'student' ? 'دخول الطالب' : role === 'teacher' ? 'دخول المعلّم' : role === 'parent' ? 'دخول وليّ الأمر' : 'دخول المدرسة أو المؤسسة') + '</h2>' +
         '<p class="sub">ادخل بحساب Google. أول مرة يُنشأ حسابك تلقائيًا.</p>' +
         googleBlock('المتابعة بحساب Google') +
         '<p class="small errline" id="auMsg"></p>' +
