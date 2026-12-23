@@ -1172,7 +1172,7 @@
       var note = c.code ? (c.mail === 'failed' ? 'تعذّر إرسال الرسالة إلى هذا البريد. تأكد من البريد ثم اطلب رمزًا جديدًا.' : 'أرسلنا رمزًا من ٦ أرقام إلى هذا البريد. اطلبه من ابنك واكتبه هنا.') : CODE_MSG.nocode;
       return '<li class="codeask"><div class="cahead"><bdi dir="ltr">' + esc(c.email || '') + '</bdi><button class="btn ghost sm" type="button" data-unk="' + esc(c.id) + '">ألغِ الطلب</button></div>' +
         '<p class="small">' + note + '</p>' +
-        '<form class="kidrow" data-code="' + esc(c.id) + '"><input type="text" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="one-time-code" placeholder="123456" aria-label="الرمز"><button class="btn main" type="submit">تأكيد</button></form>' +
+        (c.code ? '<form class="kidrow" data-code="' + esc(c.id) + '"><input type="text" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="one-time-code" placeholder="123456" aria-label="الرمز"><button class="btn main" type="submit">تأكيد</button></form>' : '') +
         '<p class="small errline" data-cmsg="' + esc(c.id) + '"></p><button class="btn ghost sm" type="button" data-again="' + esc(c.id) + '">أرسل رمزًا جديدًا</button></li>';
     }
     var addCard = '<div class="pcard addkid"><h2>' + (kids.length ? 'أضف ابنًا آخر' : 'أضف حسابات أبنائك') + '</h2>' +
