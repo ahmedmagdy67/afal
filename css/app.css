@@ -720,3 +720,4 @@ kbd{direction:ltr;unicode-bidi:isolate}
   #teacher .sbrand{max-width:50vw}
   #teacher .sbrand .ptitle{font-size:17px}
 }
+.qextra[hidden],.qpaste[hidden]{display:none!important}
