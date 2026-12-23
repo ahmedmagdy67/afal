@@ -976,15 +976,57 @@
      Teacher: everything for teachers, but no exam-code box. Teachers need an account; students may continue as guests. */
   var Auth = AFAL.auth;
   function applyRole() {
-    var r = Auth.role(), s = Auth.session();
-    D.body.classList.toggle('role-student', r === 'student'); D.body.classList.toggle('role-teacher', r === 'teacher');
-    var who = s ? (s.name || (r === 'teacher' ? 'معلّم' : 'طالب')) : '';
+    var r = Auth.role(), s = Auth.session(), label = ROLE_AR[r] || 'طالب';
+    // parent and school accounts browse like a student until their own pages exist
+    D.body.classList.toggle('role-student', r === 'student' || r === 'parent' || r === 'school'); D.body.classList.toggle('role-teacher', r === 'teacher');
+    var who = s ? (s.name || label) : '';
     $('#accBtn').textContent = who; $('#accBtn').hidden = !s;
-    $('#accSet').textContent = s ? who + ' · ' + (r === 'teacher' ? 'معلّم' : 'طالب') + (s.guest ? ' (دون حساب)' : '') : '';
+    $('#accSet').textContent = s ? who + ' · ' + label + (s.guest ? ' (دون حساب)' : '') : '';
   }
   function roleScreen() { stopAttract(); show('role'); closeModal(); }
+  var G_SVG = '<svg class="glogo" viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  function cloudOn() { return !!(AFAL.cloud && AFAL.cloud.online()); }
+  /* the teacher's Google button + «تذكّرني» (only when the site is connected to its server) */
+  var MS_SVG = '<svg class="glogo" viewBox="0 0 23 23" width="20" height="20" aria-hidden="true"><path fill="#F35325" d="M1 1h10v10H1z"/><path fill="#81BC06" d="M12 1h10v10H12z"/><path fill="#05A6F0" d="M1 12h10v10H1z"/><path fill="#FFBA08" d="M12 12h10v10H12z"/></svg>';
+  function googleBlock(label) {
+    var keep = AFAL.cloud.remember(), pv = AFAL.cloud.providers ? AFAL.cloud.providers() : ['google'];
+    return (pv.indexOf('google') >= 0 ? '<button class="btn gbtn" type="button" id="auGoogle">' + G_SVG + '<span>' + label + '</span></button>' : '') +
+      (pv.indexOf('azure') >= 0 ? '<button class="btn gbtn" type="button" id="auMicrosoft">' + MS_SVG + '<span>المتابعة بحساب Microsoft</span></button>' : '') +
+      '<label class="rem"><input type="checkbox" id="auRemember"' + (keep ? ' checked' : '') + '> <span>تذكّرني على هذا الجهاز</span></label>';
+  }
+  var ROLE_AR = { student: 'طالب', teacher: 'معلّم', parent: 'ولي أمر', school: 'مدرسة' };
+  function wireGoogle(role) {
+    [['#auGoogle', 'google', 'تعذّر الدخول بحساب Google، حاول مرة أخرى'], ['#auMicrosoft', 'azure', 'تعذّر الدخول بحساب Microsoft، حاول مرة أخرى']].forEach(function (x) {
+      var b = $(x[0]); if (!b) return;
+      b.onclick = function () {
+        b.disabled = true; var m = $('#auMsg'); if (m) m.textContent = '';
+        AFAL.cloud.googleSignIn($('#auRemember') ? $('#auRemember').checked : true, role, x[1]).then(null, function (err) {
+          b.disabled = false; if (m) m.textContent = Auth.ERR[err.code] || x[2];
+        });
+      };
+    });
+  }
   function authModal(role, mode) {
-    var T2 = role === 'teacher', signup = mode !== 'in';
+    var signup = mode !== 'in', cloud = cloudOn();
+    if (!ROLE_AR[role]) role = 'student';
+    if (cloud) {
+      // server on: everyone (student, teacher, parent, school) signs in with Google; the same button creates the account the first time
+      openModal('<h2>الدخول أو إنشاء حساب</h2>' +
+        '<p class="sub">من أنت؟</p>' +
+        '<div class="tabs2 aurole4">' + ['student', 'teacher', 'parent', 'school'].map(function (r) { return '<button type="button" class="' + (r === role ? 'on' : '') + '" data-aur="' + r + '">' + (r === 'student' ? 'أنا طالب' : r === 'teacher' ? 'أنا معلّم' : r === 'parent' ? 'أنا ولي أمر' : 'أنا مدرسة') + '</button>'; }).join('') + '</div>' +
+        googleBlock('المتابعة بحساب Google') +
+        '<p class="small errline" id="auMsg"></p>' +
+        (role === 'student' ? '<div class="guestbox"><b>ليس لديك حساب Google؟</b><span class="small">ادخل دون حساب برمز المعلّم واسمك فقط.</span><button class="btn" type="button" id="auGuest">متابعة دون حساب</button></div>' : '') +
+        '<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="auBack">رجوع</button></div>' +
+        '<p class="small mut">أول مرة تدخل يُنشأ حسابك بالدور الذي تختاره هنا، ثم يبقى ثابتًا.</p>');
+      Array.prototype.forEach.call(D.querySelectorAll('[data-aur]'), function (b) { b.onclick = function () { authModal(b.getAttribute('data-aur'), mode); }; });
+      $('#auBack').onclick = function () { closeModal(); roleScreen(); };
+      if ($('#auGuest')) $('#auGuest').onclick = function () { Auth.guest('student', ''); enterSite(); };
+      wireGoogle(role);
+      return;
+    }
+    // no server: the original on-device accounts (student / teacher)
+    var T2 = role === 'teacher';
     role = T2 ? 'teacher' : 'student';
     openModal('<h2>' + (signup ? 'إنشاء حساب' : 'تسجيل الدخول') + '</h2>' +
       (signup ? '<div class="tabs2 aurole"><button type="button" class="' + (!T2 ? 'on' : '') + '" id="auRS">أنا طالب</button><button type="button" class="' + (T2 ? 'on' : '') + '" id="auRT">أنا معلّم</button></div>' : '') +
@@ -1012,8 +1054,10 @@
   function enterSite() { closeModal(); applyRole(); go('home'); startAttract(); }
   function accountMenu() {
     var s = Auth.session(); if (!s) return roleScreen();
-    openModal('<span class="kicker">' + (s.role === 'teacher' ? 'معلّم' : 'طالب') + (s.guest ? ' · دون حساب' : '') + '</span><h2>' + esc(s.name || (s.role === 'teacher' ? 'معلّم' : 'طالب')) + '</h2>' +
-      (s.username ? '<p class="sub" dir="ltr">@' + esc(s.username) + '</p>' : '') +
+    var lbl = ROLE_AR[s.role] || 'طالب';
+    openModal('<span class="kicker">' + lbl + (s.guest ? ' · دون حساب' : '') + '</span><h2>' + esc(s.name || lbl) + '</h2>' +
+      (s.username ? '<p class="sub" dir="ltr">' + (s.cloud ? '' : '@') + esc(s.username) + '</p>' : '') +
+      (s.role === 'parent' || s.role === 'school' ? '<p class="hint">صفحة ' + (s.role === 'parent' ? 'ولي الأمر' : 'المدرسة') + ' الخاصة قيد الإعداد. يمكنك الآن تصفّح الألعاب وتجربتها.</p>' : '') +
       '<div class="row"><button class="btn" id="acSwitch">' + (s.guest ? 'إنشاء حساب أو تسجيل الدخول' : 'تبديل الحساب أو الدور') + '</button><button class="btn ghost" id="acOut">تسجيل الخروج</button><button class="btn ghost" id="acNo">إغلاق</button></div>');
     $('#acSwitch').onclick = function () { Auth.signOut().then(function () { location.reload(); }); };
     $('#acOut').onclick = function () { Auth.signOut().then(function () { location.reload(); }); };
@@ -1039,6 +1083,12 @@
     AFAL.version = '1.0.0';
     refreshPills(); renderTiles(); startAttract();
     initRoles(); openFromLink(); initLang();
+    // a teacher coming back from Google: turn the server sign-in into the site's session
+    var hadSession = !!Auth.session();
+    if (AFAL.cloud && AFAL.cloud.online() && AFAL.cloud.adopt) AFAL.cloud.adopt().then(function (s) {
+      if (s) { applyRole(); enterSite(); toast('أهلًا بك'); }
+      else if (hadSession && !Auth.session()) { applyRole(); roleScreen(); }   // the sign-in ended (not remembered)
+    });
     if (AFAL.ads) { AFAL.ads.mountAll(D); AFAL.ads.guard(); }
 
     // dev hook for automated play tests (does nothing for players)

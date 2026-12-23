@@ -8,6 +8,9 @@ window.AFAL_CONFIG = {
   supabaseUrl: 'https://impyoaosbmrebvmkagns.supabase.co',          // e.g. 'https://abcdefghijkl.supabase.co'
   supabaseAnonKey: 'sb_publishable_zKYUAg75cA9gATjFXCUgPw_joyZPnXH',      // the "anon public" key
 
+  // sign-in buttons shown when the server is on: 'google', 'azure' (Microsoft). Add a name only after it is switched on in Supabase.
+  authProviders: ['google'],
+
   // the public address of the site once it has a domain (used in share links and QR codes)
   siteUrl: 'https://ahmedmagdy67.github.io/afal',            // e.g. 'https://afal.example'
 
