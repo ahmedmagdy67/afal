@@ -1011,15 +1011,13 @@
     if (!ROLE_AR[role]) role = 'student';
     if (cloud) {
       // server on: everyone (student, teacher, parent, school) signs in with Google; the same button creates the account the first time
-      openModal('<h2>الدخول أو إنشاء حساب</h2>' +
-        '<p class="sub">من أنت؟</p>' +
-        '<div class="tabs2 aurole4">' + ['student', 'teacher', 'parent', 'school'].map(function (r) { return '<button type="button" class="' + (r === role ? 'on' : '') + '" data-aur="' + r + '">' + (r === 'student' ? 'أنا طالب' : r === 'teacher' ? 'أنا معلّم' : r === 'parent' ? 'أنا ولي أمر' : 'أنا مدرسة') + '</button>'; }).join('') + '</div>' +
+      openModal('<h2>' + (role === 'student' ? 'دخول الطالب' : role === 'teacher' ? 'دخول المعلّم' : role === 'parent' ? 'دخول وليّ الأمر' : 'دخول المدرسة') + '</h2>' +
+        '<p class="sub">ادخل بحساب Google. أول مرة يُنشأ حسابك تلقائيًا.</p>' +
         googleBlock('المتابعة بحساب Google') +
         '<p class="small errline" id="auMsg"></p>' +
         (role === 'student' ? '<div class="guestbox"><b>ليس لديك حساب Google؟</b><span class="small">ادخل دون حساب برمز المعلّم واسمك فقط.</span><button class="btn" type="button" id="auGuest">متابعة دون حساب</button></div>' : '') +
         '<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="auBack">رجوع</button></div>' +
-        '<p class="small mut">أول مرة تدخل يُنشأ حسابك بالدور الذي تختاره هنا، ثم يبقى ثابتًا.</p>');
-      Array.prototype.forEach.call(D.querySelectorAll('[data-aur]'), function (b) { b.onclick = function () { authModal(b.getAttribute('data-aur'), mode); }; });
+        '<p class="small mut">يبقى دورك في الحساب كما اخترته أول مرة.</p>');
       $('#auBack').onclick = function () { closeModal(); roleScreen(); };
       if ($('#auGuest')) $('#auGuest').onclick = function () { Auth.guest('student', ''); enterSite(); };
       wireGoogle(role);
@@ -1065,10 +1063,8 @@
   }
   function initRoles() {
     // a student goes straight in without an account (like joining a class game); an account stays optional to keep progress. A teacher needs an account.
-    $$('#role [data-role]').forEach(function (b) { b.onclick = function () { AFAL.audio.init(); AFAL.audio.click(); var r = b.getAttribute('data-role'); if (r === 'student') { Auth.guest('student', ''); enterSite(); return; } authModal(r, 'up'); }; });
+    $$('#role [data-role]').forEach(function (b) { b.onclick = function () { AFAL.audio.init(); AFAL.audio.click(); var r = b.getAttribute('data-role'); if (!cloudOn() && r === 'student') { Auth.guest('student', ''); enterSite(); return; } authModal(r, cloudOn() ? 'in' : 'up'); }; });
     $('#roleCode').addEventListener('submit', function (e) { e.preventDefault(); var c = $('#roleCodeIn').value.trim(); if (!c) { $('#roleCodeIn').focus(); return; } AFAL.audio.init(); Auth.guest('student', ''); enterSite(); enterCode(c); });
-    $('#roleSignIn').onclick = function () { authModal('student', 'in'); };
-    $('#roleSignUp').onclick = function () { authModal('student', 'up'); };   // the role toggle sits inside the sign-up form
     $('#accBtn').onclick = accountMenu; $('#accSet').onclick = accountMenu;
     // dev / test hook: ?as=student|teacher starts a session without the forms (automated tests only)
     var as = /[?&]as=(student|teacher)/.exec(location.search); if (as && Auth.role() !== as[1]) Auth.guest(as[1], as[1] === 'teacher' ? 'معلّم تجريبي' : '');
