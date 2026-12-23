@@ -660,6 +660,13 @@ kbd{direction:ltr;unicode-bidi:isolate}
   #scTabs{gap:6px}
   #scTabs .tab{padding:8px 12px;font-size:14px;white-space:normal}
   .rlist{grid-template-columns:1fr}
-  .tbl td.em{font-size:12.5px}
+  .tbl td.em{font-size:12.5px;word-break:normal;overflow-wrap:anywhere}
+  .lktbl,.lktbl tbody{display:block}
+  .lktbl thead{display:none}
+  .lktbl tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .lktbl td{border:0;padding:0 2px}
+  .lktbl td:first-child{flex-basis:100%;font-weight:900;font-size:16px}
+  .lktbl td.em{flex-basis:100%;font-size:14px}
+  .lktbl td:last-child{margin-inline-start:auto}
   .tbl{font-size:14px}.tbl th,.tbl td{padding:7px 6px}
 }
