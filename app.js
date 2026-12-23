@@ -376,7 +376,7 @@
           '<div class="acts minor"><button class="btn sm" data-ed="' + s.id + '">تعديل</button>' + (share ? '<button class="btn sm" data-sh="' + s.id + '">مشاركة مع زميل</button>' : '') +
           '<button class="btn sm wsbtn" data-wss="' + s.id + '">ورقة عمل</button><button class="btn sm ghost" data-del="' + s.id + '">حذف</button></div></div>';
       }).join('') + '</div>'
-        : '<div class="empty">مكتبتك فارغة. اضغط «أسئلة جديدة» واكتب أسئلتك، أو انسخها من البنك الجاهز، أو الصقها من أي ملف.</div>') + '<div id="sbankBox"></div>';
+        : '<div class="empty">مكتبتك فارغة. اضغط «أسئلة جديدة» واكتب أسئلتك.</div>') + '<div id="sbankBox"></div>';
     teacherBank($('#sbankBox'));
     if (share) sharedInbox($('#shInbox'));
     $('#newSet').onclick = function () { editSet(null); };
@@ -537,9 +537,9 @@
       '<div class="form"><label class="fld"><span>الاسم</span><input id="sTitle" dir="auto" maxlength="60" value="' + esc(set.title) + '" placeholder="مثلًا: علوم الوحدة الأولى"></label>' +
       '<div id="qList" class="qlist"></div>' +
       '<div class="qadd"><span>أضف سؤالًا:</span><button type="button" class="btn" data-add="mcq">+ اختيار من متعدد</button><button type="button" class="btn" data-add="tf">+ صواب وخطأ</button><button type="button" class="btn" data-add="cat">+ تصنيف</button></div>' +
-      '<div class="row2"><label class="fld"><span>أضف من البنك الجاهز</span><select id="sTpl"><option value="">اختر…</option>' + tpl.map(function (t, i) { return '<option value="' + i + '">' + esc(t.title) + '</option>'; }).join('') + '</select></label>' +
+      '<div class="row2 qextra" hidden><label class="fld"><span>أضف من البنك الجاهز</span><select id="sTpl"><option value="">اختر…</option>' + tpl.map(function (t, i) { return '<option value="' + i + '">' + esc(t.title) + '</option>'; }).join('') + '</select></label>' +
       '<div class="fld"><span>&nbsp;</span><button class="btn ghost" id="sEx" type="button">أدرج مثالًا</button></div></div>' +
-      '<details class="qpaste"><summary>متقدم: لصق أسئلة جاهزة كنص</summary><div class="hint">سؤال في كل سطر:<br><code>' + LX('فواكه: تفاح، موز، عنب', 'Fruits: apple, banana, grapes') + '</code> مجموعة للتصنيف<br><code>' + LX('صواب: الشمس نجم', 'True: The sun is a star') + '</code> أو <code>' + LX('خطأ: الحوت سمكة', 'False: A whale is a fish') + '</code><br><code>' + LX('س: عاصمة مصر؟ | القاهرة* | أسوان', 'Q: Capital of Egypt? | Cairo* | Aswan') + '</code> اختيار من متعدد، والنجمة على الإجابة الصحيحة</div>' +
+      '<details class="qpaste" hidden><summary>متقدم: لصق أسئلة جاهزة كنص</summary><div class="hint">سؤال في كل سطر:<br><code>' + LX('فواكه: تفاح، موز، عنب', 'Fruits: apple, banana, grapes') + '</code> مجموعة للتصنيف<br><code>' + LX('صواب: الشمس نجم', 'True: The sun is a star') + '</code> أو <code>' + LX('خطأ: الحوت سمكة', 'False: A whale is a fish') + '</code><br><code>' + LX('س: عاصمة مصر؟ | القاهرة* | أسوان', 'Q: Capital of Egypt? | Cairo* | Aswan') + '</code> اختيار من متعدد، والنجمة على الإجابة الصحيحة</div>' +
       '<textarea id="sText" spellcheck="false" dir="auto"></textarea><div class="row"><button type="button" class="btn" id="sImport">حوّل النص إلى أسئلة</button></div><div id="sPasteMsg" class="small"></div></details>' +
       '<div id="sCheck" class="small"></div></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn main" id="sSave">احفظ</button><button class="btn ghost" id="sNo">إلغاء</button></div>');
