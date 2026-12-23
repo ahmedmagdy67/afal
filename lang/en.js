@@ -1180,5 +1180,6 @@ AFAL.i18n.register('en', { name: 'English', dir: 'ltr' }, {
   "ادخل بحساب Google أو ببريدك وكلمة مرور. أول مرة يُنشأ حسابك.": "Sign in with Google, or with your e-mail and a password. Your account is created the first time.",
   "أرسلنا رمزًا من ٦ أرقام إلى هذا البريد. اكتبه هنا.": "We sent a 6-digit code to this e-mail. Type it here.",
   "إن كان لهذا البريد حساب، فقد أرسلنا إليه رمزًا من ٦ أرقام. اكتبه هنا.": "If this e-mail has an account, we sent it a 6-digit code. Type it here.",
-  "مكتبتك فارغة. اضغط «أسئلة جديدة» واكتب أسئلتك.": "Your library is empty. Press “New questions” and write your questions."
+  "مكتبتك فارغة. اضغط «أسئلة جديدة» واكتب أسئلتك.": "Your library is empty. Press “New questions” and write your questions.",
+  "كلمة {n}": "Word {n}"
 });
