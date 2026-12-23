@@ -668,5 +668,12 @@ kbd{direction:ltr;unicode-bidi:isolate}
   .lktbl td:first-child{flex-basis:100%;font-weight:900;font-size:16px}
   .lktbl td.em{flex-basis:100%;font-size:14px}
   .lktbl td:last-child{margin-inline-start:auto}
+  .ktbl,.ktbl tbody{display:block}
+  .ktbl thead{display:none}
+  .ktbl tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .ktbl td{border:0;padding:0 2px}
+  .ktbl td:nth-child(2){font-weight:900}
+  .ktbl td:nth-child(3){flex-basis:100%;order:5}
+  .ktbl td:last-child{margin-inline-start:auto}
   .tbl{font-size:14px}.tbl th,.tbl td{padding:7px 6px}
 }
