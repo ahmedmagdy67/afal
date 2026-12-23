@@ -24,7 +24,7 @@
 <link rel="preload" href="fonts/cairo-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cairo-arabic-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=1.0.3">
+<link rel="stylesheet" href="css/app.css?v=1.0.4">
 </head>
 <body>
 <script>/* hide the first screen until the Arabic fonts are in, so it never shows a fallback font (max 1.5 s) */
@@ -52,10 +52,10 @@
     <form class="rolejoin" id="roleCode"><b>لديك رمز من المعلّم؟</b><div class="code"><input id="roleCodeIn" placeholder="رمز الجلسة" aria-label="رمز الجلسة أو الواجب" autocomplete="off" autocapitalize="characters" dir="ltr"><button class="btn sun" type="submit">ادخل</button></div><span class="small">دون حساب: اكتب الرمز ثم اسمك فقط.</span></form>
     <h1>من أنت؟</h1>
     <div class="rolecards r4">
-      <button class="rcard rs" data-role="student" type="button"><b>أنا طالب</b></button>
-      <button class="rcard rt" data-role="teacher" type="button"><b>أنا معلّم</b></button>
-      <button class="rcard rp" data-role="parent" type="button"><b>أنا وليّ أمر</b></button>
-      <button class="rcard rsc" data-role="school" type="button"><b>أنا مدرسة</b></button>
+      <button class="rcard rs" data-role="student" type="button"><b>طالب</b></button>
+      <button class="rcard rt" data-role="teacher" type="button"><b>معلّم</b></button>
+      <button class="rcard rp" data-role="parent" type="button"><b>وليّ أمر</b></button>
+      <button class="rcard rsc" data-role="school" type="button"><b>مدرسة</b></button>
     </div>
     <p class="small rolenote">اختر دورك ثم ادخل بحساب Google. الطالب يدخل أيضًا برمز المعلّم دون حساب.</p>
   </div>
@@ -206,46 +206,46 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=1.0.3"></script>
+<script src="config.js?v=1.0.4"></script>
 <script>/* the Supabase library is loaded only when the site is connected to its server (config.js) */
 if (window.AFAL_CONFIG && AFAL_CONFIG.supabaseUrl && AFAL_CONFIG.supabaseAnonKey) document.write('<script src="vendor/supabase.umd.js"><\/script>');</script>
 <script src="vendor/qrcode.js"></script>
-<script src="engine/core.js?v=1.0.3"></script>
-<script src="engine/auth.js?v=1.0.3"></script>
-<script src="engine/cloud.js?v=1.0.3"></script>
+<script src="engine/core.js?v=1.0.4"></script>
+<script src="engine/auth.js?v=1.0.4"></script>
+<script src="engine/cloud.js?v=1.0.4"></script>
 <script>AFAL.cloud.init();</script>
 <script src="engine/i18n.js"></script>
-<script src="lang/en.js?v=1.0.3"></script>
-<script src="engine/bank.js?v=1.0.3"></script>
-<script src="lang/en.bank.js?v=1.0.3"></script>
-<script src="engine/questions.js?v=1.0.3"></script>
-<script src="engine/levels.js?v=1.0.3"></script>
-<script src="engine/audio.js?v=1.0.3"></script>
-<script src="engine/net.js?v=1.0.3"></script>
-<script src="engine/rooms.js?v=1.0.3"></script>
-<script src="engine/live.js?v=1.0.3"></script>
-<script src="engine/ads.js?v=1.0.3"></script>
-<script src="engine/teacher.js?v=1.0.3"></script>
-<script src="games/sortfactory/sim.js?v=1.0.3"></script>
-<script src="games/sortfactory/render.js?v=1.0.3"></script>
-<script src="games/sortfactory/game.js?v=1.0.3"></script>
-<script src="games/oasis/sim.js?v=1.0.3"></script>
-<script src="games/oasis/render.js?v=1.0.3"></script>
-<script src="games/oasis/game.js?v=1.0.3"></script>
-<script src="games/oasis/lang.en.js?v=1.0.3"></script>
+<script src="lang/en.js?v=1.0.4"></script>
+<script src="engine/bank.js?v=1.0.4"></script>
+<script src="lang/en.bank.js?v=1.0.4"></script>
+<script src="engine/questions.js?v=1.0.4"></script>
+<script src="engine/levels.js?v=1.0.4"></script>
+<script src="engine/audio.js?v=1.0.4"></script>
+<script src="engine/net.js?v=1.0.4"></script>
+<script src="engine/rooms.js?v=1.0.4"></script>
+<script src="engine/live.js?v=1.0.4"></script>
+<script src="engine/ads.js?v=1.0.4"></script>
+<script src="engine/teacher.js?v=1.0.4"></script>
+<script src="games/sortfactory/sim.js?v=1.0.4"></script>
+<script src="games/sortfactory/render.js?v=1.0.4"></script>
+<script src="games/sortfactory/game.js?v=1.0.4"></script>
+<script src="games/oasis/sim.js?v=1.0.4"></script>
+<script src="games/oasis/render.js?v=1.0.4"></script>
+<script src="games/oasis/game.js?v=1.0.4"></script>
+<script src="games/oasis/lang.en.js?v=1.0.4"></script>
 <script src="vendor/three.afal.min.js"></script>
-<script src="games/squad/sim.js?v=1.0.3"></script>
-<script src="games/squad/render.js?v=1.0.3"></script>
-<script src="games/squad/game.js?v=1.0.3"></script>
-<script src="games/squad/lang.en.js?v=1.0.3"></script>
-<script src="games/quiz/quiz.js?v=1.0.3"></script>
-<script src="games/quiz/campaign_queue.js?v=1.0.3"></script>
-<script src="games/fort/model.js?v=1.0.3"></script>
-<script src="games/fort/game.js?v=1.0.3"></script>
-<script src="games/fort/lang.en.js?v=1.0.3"></script>
-<script src="games/carball/sim.js?v=1.0.3"></script>
-<script src="games/carball/game.js?v=1.0.3"></script>
-<script src="games/carball/lang.en.js?v=1.0.3"></script>
-<script src="app.js?v=1.0.3"></script>
+<script src="games/squad/sim.js?v=1.0.4"></script>
+<script src="games/squad/render.js?v=1.0.4"></script>
+<script src="games/squad/game.js?v=1.0.4"></script>
+<script src="games/squad/lang.en.js?v=1.0.4"></script>
+<script src="games/quiz/quiz.js?v=1.0.4"></script>
+<script src="games/quiz/campaign_queue.js?v=1.0.4"></script>
+<script src="games/fort/model.js?v=1.0.4"></script>
+<script src="games/fort/game.js?v=1.0.4"></script>
+<script src="games/fort/lang.en.js?v=1.0.4"></script>
+<script src="games/carball/sim.js?v=1.0.4"></script>
+<script src="games/carball/game.js?v=1.0.4"></script>
+<script src="games/carball/lang.en.js?v=1.0.4"></script>
+<script src="app.js?v=1.0.4"></script>
 </body>
 </html>
