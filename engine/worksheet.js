@@ -311,7 +311,7 @@
       if (s.kind === 'open') s.items.forEach(function (q, i) { h += '<div class="q">' + n(i) + '<bdi>' + he(q.q) + '</bdi><div class="ln"></div></div>'; });
       if (s.kind === 'create') h += '<div class="q"><div class="ln"><span>' + he(L.myQ) + '</span></div><div class="ln"></div><div class="ln"><span>' + he(L.myA) + '</span></div><div class="ln"></div></div>';
       if (s.kind === 'cat') {
-        h += '<div class="bank"><b>' + he(L.words) + '</b> ' + s.words.map(function (w) { return '<bdi>' + he(w.w) + '</bdi>'; }).join('<i>◆</i>') + '</div>';
+        h += '<div class="bank"><b>' + he(L.words) + '</b> ' + s.words.map(function (w) { return '<bdi>' + he(w.w) + '</bdi>'; }).join(' <i>◆</i> ') + '</div>';
         h += '<table class="cat"><tr>' + s.groups.map(function (gr, j) { return '<th style="background:#' + GROUP_FILL[j % 4] + '"><bdi>' + he(gr.label) + '</bdi></th>'; }).join('') + '</tr>';
         for (var r = 0; r < s.rows; r++) h += '<tr>' + s.groups.map(function () { return '<td></td>'; }).join('') + '</tr>';
         h += '</table>';
@@ -334,10 +334,10 @@
       '.bank{border:2px dashed #C9A44A;background:#FFF6DA;border-radius:3mm;padding:2mm 3mm;text-align:center;margin-bottom:2.5mm}.bank b{color:#7A2E12}.bank i{font-style:normal;color:#C9A44A;margin:0 3mm;font-size:10pt}' +
       '.cat{width:100%;border-collapse:collapse;table-layout:fixed}.cat th,.cat td{border:1px solid #BFB5A0;padding:1.5mm}.cat th{font-size:14pt}.cat td{height:11mm;background:#FFFEFA}' +
       '.key{break-before:page;page-break-before:always}.key h2{text-align:center;color:#7A2E12;margin:0 0 1mm}.key .kt{text-align:center;color:#555;margin:0 0 5mm}.key p{margin:0 0 3mm}.key .sym{font-size:16pt}' +
-      '.tools{position:sticky;top:0;z-index:5;background:#3A2A12;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-family:system-ui,sans-serif;font-size:15px}.tools button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:9px 16px;background:#FFC93C;color:#3A2A12;cursor:pointer}' +
+      '.tools{position:sticky;top:0;z-index:5;background:#3A2A12;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-family:system-ui,sans-serif;font-size:15px}.tools span{flex:1 1 220px}.tools button{font:inherit;font-weight:bold;border:0;border-radius:10px;padding:9px 16px;background:#FFC93C;color:#3A2A12;cursor:pointer}' +
       '@media print{html{background:none}.tools{display:none}.page{max-width:none;margin:0;padding:0}.page:before,.page:after{display:none}}' +
       '@media screen and (max-width:700px){.page{padding:6mm}.opts{grid-template-columns:repeat(2,1fr)}header{grid-template-columns:18mm 1fr 18mm}.lg img{max-width:17mm}}';
-    var tools = '<div class="tools"><button type="button" onclick="window.print()">' + he(ui.print || 'اطبع أو احفظ PDF') + '</button><span>' + he(ui.hint || '') + '</span></div>';
+    var tools = '<div class="tools" dir="auto"><button type="button" onclick="window.print()">' + he(ui.print || 'اطبع أو احفظ PDF') + '</button><span dir="auto">' + he(ui.hint || '') + '</span></div>';
     return '<!DOCTYPE html><html lang="' + M.lang + '" dir="' + M.dir + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + he(m.title) + '</title><style>' + css + '</style></head><body>' + tools + '<div class="page">' + b + '</div>' +
       (ui.autoPrint ? '<script>window.addEventListener("load",function(){setTimeout(function(){try{window.print()}catch(e){}},500)});<\/script>' : '') + '</body></html>';
   }
