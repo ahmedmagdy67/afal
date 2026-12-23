@@ -699,3 +699,17 @@ kbd{direction:ltr;unicode-bidi:isolate}
 /* worksheet modal */
 .wscount{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-weight:900}.wscount b{margin-inline-end:10px}
 .wsmore{margin:10px 0 4px}.wsmore summary{cursor:pointer;margin-bottom:8px}
+/* teacher page: library cards keep the two main steps big, the rest small */
+.setcard .acts.minor{margin-top:6px}
+.setcard .acts.minor .btn{padding:6px 12px;font-size:14px}
+.setcard.shared{border:2px dashed var(--sun,#ffc93c)}
+/* e-mail + password under the Google button */
+.errline.okline{color:var(--teal)}
+.orline{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-weight:800;font-size:14px;opacity:.85}
+.orline:before,.orline:after{content:"";flex:1;height:2px;background:currentColor;opacity:.25;border-radius:2px}
+.pwbox .pwopen{width:100%}
+.pwbox .form{margin-top:4px}
+.pwbox .fld{margin-bottom:8px}
+.pwlinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:8px}
+.linkb{background:none;border:0;padding:4px 2px;color:var(--sun);font:800 15px/1.3 Cairo,sans-serif;text-decoration:underline;cursor:pointer}
+.pwmail{margin:2px 0 8px;text-align:center;word-break:break-all}
