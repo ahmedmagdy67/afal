@@ -677,3 +677,14 @@ kbd{direction:ltr;unicode-bidi:isolate}
   .ktbl td:last-child{margin-inline-start:auto}
   .tbl{font-size:14px}.tbl th,.tbl td{padding:7px 6px}
 }
+/* parent <-> child links (2026-12-23) */
+.kidrow{display:flex;gap:8px;flex-wrap:wrap}
+.kidrow input{flex:1 1 220px;min-width:0;border:0;border-radius:12px;padding:10px 12px;font:700 16px Cairo,sans-serif;background:rgba(14,10,48,.6);color:#fff}
+.waitlist{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}
+.waitlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(14,10,48,.5);border-radius:12px;padding:8px 12px;font-weight:800;flex-wrap:wrap}
+.waitlist bdi{word-break:break-all}
+.kidhead{justify-content:space-between}
+.gprog span{font-size:14px}
+.famask{background:rgba(255,201,60,.12);border:2px solid rgba(255,201,60,.45);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.famask p{margin:4px 0;font-weight:700}
+.pnote{margin-top:8px}
