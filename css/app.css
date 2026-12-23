@@ -637,6 +637,8 @@ kbd{direction:ltr;unicode-bidi:isolate}
 .addout{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:4px;font-weight:700;font-size:14px}
 .addout li{background:rgba(14,10,48,.5);border-radius:10px;padding:6px 10px;display:flex;gap:10px;flex-wrap:wrap}
 .addout li.ok span{color:#3DDC84}.addout li.no span{color:#FF4D6A}
+.rlist{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.rcard.open{grid-column:1/-1}
 .rcard .lvrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .lvn{display:inline-flex;align-items:center;gap:5px;font-weight:900}
 .avg{font-weight:800;color:#E2DEFF}.avg i,.meta i{font-style:normal;color:var(--mut)}
@@ -652,8 +654,12 @@ kbd{direction:ltr;unicode-bidi:isolate}
   .sbrand .ptitle,.sbrand b,.sbadge bdi{font-size:18px}
   .sbadge img{height:30px}
   #school .pills,#parent .pills{gap:6px}
-  #school .gamesb,#parent .gamesb{padding:7px 10px;font-size:14px}
-  #school .ib.accb,#parent .ib.accb{max-width:28vw;padding:0 10px}
-  #scTabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+  #school .gamesb,#parent .gamesb{display:none}
+  #school .ib.accb,#parent .ib.accb{max-width:26vw;padding:0 10px;font-size:14px}
+  #school .bar,#parent .bar{gap:6px}
+  #scTabs{gap:6px}
+  #scTabs .tab{padding:8px 12px;font-size:14px;white-space:normal}
+  .rlist{grid-template-columns:1fr}
+  .tbl td.em{font-size:12.5px}
   .tbl{font-size:14px}.tbl th,.tbl td{padding:7px 6px}
 }
