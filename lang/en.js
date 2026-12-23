@@ -1097,5 +1097,7 @@ AFAL.i18n.register('en', { name: 'English', dir: 'ltr' }, {
   "اكتب البريد الذي يدخل به ابنك إلى منصة أفعل، سواء كان بريد المدرسة أو بريده الشخصي. يظهر لابنك رمز من ٦ أرقام حين يدخل بحسابه، فاطلبه منه واكتبه هنا ليكتمل الربط.": "Type the e-mail your child uses to sign in to the AF'AL Platform, whether a school e-mail or a personal one. Your child sees a 6-digit code when they sign in; ask them for it and type it here to finish linking.",
   "إن كان وليّ أمرك فأعطه هذا الرمز ليكتبه في صفحته:": "If this is your parent, give them this code to type on their page:",
   "الرمز صالح ٣٠ دقيقة. إن لم تعرف صاحب هذا البريد فاضغط «رفض».": "The code is valid for 30 minutes. If you don't know this e-mail, press \"Decline\".",
-  "رُفض الطلب": "Request declined"
+  "رُفض الطلب": "Request declined",
+  "أرسلنا رمزًا من ٦ أرقام إلى هذا البريد. افتح البريد واكتب الرمز هنا.": "We sent a 6-digit code to this e-mail. Open that inbox and type the code here.",
+  "تعذّر إرسال الرسالة الآن. اطلب رمزًا جديدًا بعد دقيقة.": "The message could not be sent right now. Ask for a new code in a minute."
 });
