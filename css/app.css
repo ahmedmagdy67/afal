@@ -695,3 +695,7 @@ kbd{direction:ltr;unicode-bidi:isolate}
 .famask p{margin:4px 0;font-weight:700}
 .famcode{font:900 34px Cairo,sans-serif;letter-spacing:8px;text-align:center;color:#ffc93c;margin:6px 0!important}
 .pnote{margin-top:8px}
+
+/* worksheet modal */
+.wscount{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-weight:900}.wscount b{margin-inline-end:10px}
+.wsmore{margin:10px 0 4px}.wsmore summary{cursor:pointer;margin-bottom:8px}
