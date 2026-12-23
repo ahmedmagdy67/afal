@@ -683,6 +683,12 @@ kbd{direction:ltr;unicode-bidi:isolate}
 .waitlist{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}
 .waitlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(14,10,48,.5);border-radius:12px;padding:8px 12px;font-weight:800;flex-wrap:wrap}
 .waitlist bdi{word-break:break-all}
+.codelist li.codeask{display:block;padding:10px 12px}
+.codeask .cahead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.codeask p.small{margin:6px 0;font-weight:700;opacity:.9}
+.codeask .kidrow input{flex:1 1 140px;letter-spacing:4px;text-align:center;font-size:20px}
+.codeask .errline{margin:4px 0}
+.codeask [data-again]{margin-top:2px}
 .kidhead{justify-content:space-between}
 .gprog span{font-size:14px}
 .famask{background:rgba(255,201,60,.12);border:2px solid rgba(255,201,60,.45);border-radius:16px;padding:12px 14px;margin-bottom:12px}
