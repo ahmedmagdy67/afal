@@ -171,6 +171,27 @@
     return client.auth.signInWithOAuth({ provider: ms ? 'azure' : 'google', options: ms ? { redirectTo: homeUrl(), scopes: 'email', queryParams: { prompt: 'select_account' } } : { redirectTo: homeUrl(), queryParams: { prompt: 'select_account' } } })
       .then(function (r) { if (r && r.error) throw mapAuthError(r.error); });
   }
+  /* ---------- e-mail + password accounts (for anyone who doesn't want Google) ----------
+     The Edge Function «account» creates the account, e-mails a 6-digit code from the site's Gmail and confirms it,
+     and changes a forgotten password after a code; signing in is Supabase's own password sign-in. */
+  function account(body) {
+    if (!client) return Promise.reject(err('offline'));
+    return client.functions.invoke('account', { body: body }).then(function (r) {
+      if (r && !r.error) return r.data || {};
+      var ctx = r && r.error && r.error.context;
+      var p = ctx && typeof ctx.json === 'function' ? ctx.json().catch(function () { return {}; }) : Promise.resolve({});
+      return p.then(function (b) { return b && b.error ? b : { error: ctx && ctx.status ? 'server' : 'network' }; });
+    }, function () { return { error: 'network' }; });
+  }
+  function passwordSignIn(email, password, keep, role) {
+    if (!client) return Promise.reject(err('offline'));
+    setRemember(keep !== false);
+    try { g.localStorage.setItem(PROLE, ROLES.indexOf(role) >= 0 ? role : 'student'); } catch (e) {}
+    return client.auth.signInWithPassword({ email: String(email || '').trim().toLowerCase(), password: String(password || '') }).then(function (r) {
+      if (r && r.error) { try { g.localStorage.removeItem(PROLE); } catch (e) {} throw mapAuthError(r.error); }
+      return r && r.data;
+    }, function (e) { throw mapAuthError(e); });
+  }
   /* after Google sends the teacher back (or on any visit): turn a Supabase sign-in into the site's session.
      Resolves with the new session when one was adopted, otherwise null. Anonymous student sign-ins are ignored. */
   function adopt() {
@@ -215,6 +236,8 @@
     client: function () { return client; },   // engine/school.js (school and parent pages)
     homework: homework,
     googleSignIn: googleSignIn,
+    passwordSignIn: passwordSignIn,
+    account: account,
     adopt: adopt,
     remember: remember,
     providers: function () { var p = CFG.authProviders; return (p && p.length ? p : ['google']).slice(); },

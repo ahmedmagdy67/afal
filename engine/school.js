@@ -145,6 +145,13 @@
           correct: Math.max(0, Math.min(1000, r.c | 0)), total: Math.max(0, Math.min(1000, r.tot | 0)), inc: !!r.inc, kind: r.kind === 'live' || r.kind === 'homework' ? r.kind : 'code' }));
       } catch (e) { return Promise.reject(e); }
     },
-    children: function () { return rpc('parent_children').then(function (d) { return d || []; }); }
+    children: function () { return rpc('parent_children').then(function (d) { return d || []; }); },
+    /* question sets shared between teachers: the colleague gets a copy, never the original */
+    share: function (email, set) {
+      return rpc('share_set', { p_email: String(email || '').trim().toLowerCase(), p_title: String((set && set.title) || '').slice(0, 120),
+        p_data: { groups: (set && set.groups) || [], tf: (set && set.tf) || [], mcq: (set && set.mcq) || [] } });
+    },
+    inbox: function () { return rpc('shared_inbox').then(function (d) { return d || []; }); },
+    dropShared: function (id) { return rpc('shared_drop', { p_id: id }); }
   };
 })(typeof window !== 'undefined' ? window : global);
