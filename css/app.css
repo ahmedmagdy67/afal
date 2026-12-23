@@ -721,3 +721,10 @@ kbd{direction:ltr;unicode-bidi:isolate}
   #teacher .sbrand .ptitle{font-size:17px}
 }
 .qextra[hidden],.qpaste[hidden]{display:none!important}
+/* classification: one word per box, 10 boxes per group */
+.qgrp{flex-wrap:wrap}
+.qgrp .gl{flex:1 1 calc(100% - 44px);order:0}
+.qgrp .qx{order:1}
+.qgrp .qwords{order:2;flex:1 1 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.qgrp .qwords input{width:100%;padding:8px 9px;font-size:15px}
+@media (max-width:560px){.qgrp .qwords{grid-template-columns:repeat(2,minmax(0,1fr))}.qgrp .qwords input:not(.gl){flex:none}}
