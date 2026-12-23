@@ -3,8 +3,8 @@
      using one of those e-mails is linked to the school automatically (server function link_me). No codes.
    - School page data comes from the server function school_overview(): only the school's own teachers,
      their sessions/homework (exams) and results. Reports are built here (pure functions, tested in Node).
-   - Parent account: sees only the children whose record carries the parent's Google e-mail (parent_children()).
-   - Student records (name, grade, class, parent e-mail) are written by the teacher or the school.
+   - Parent account: adds the e-mails of their children; each child confirms once; the parent sees only linked children.
+   - Parent <-> child links are made by the parent and the child themselves (the teacher never handles parents).
    Without the server everything here resolves to an "offline" error and the pages say so. */
 (function (g) {
   'use strict';
@@ -28,19 +28,6 @@
   }
   function norm(s) {
     return String(s || '').replace(/[ًٌٍَُِّْـ]/g, '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
-  }
-  /* one line per student: "name, grade, class, parent e-mail" (any order for the e-mail; tabs from Excel work too) */
-  function parseStudents(text) {
-    var out = [], bad = [];
-    String(text || '').split(/\n+/).forEach(function (line) {
-      line = line.trim(); if (!line) return;
-      var parts = line.split(/\t|[,،;؛]/).map(function (x) { return x.trim(); }).filter(Boolean);
-      var mail = parts.filter(function (x) { return isEmail(x.toLowerCase()); })[0];
-      var rest = parts.filter(function (x) { return x !== mail; });
-      if (!mail || !rest[0]) { bad.push(line); return; }
-      out.push({ student_name: rest[0].slice(0, 60), grade: (rest[1] || '').slice(0, 20), class_name: (rest[2] || '').slice(0, 20), parent_email: mail.toLowerCase() });
-    });
-    return { rows: out, bad: bad };
   }
   /* school_overview() -> sessions with their students, levels and filters */
   function buildReport(ov, f) {
@@ -109,7 +96,7 @@
 
   /* ---------- server calls ---------- */
   var S = AFAL.school = {
-    levelOf: levelOf, parseEmails: parseEmails, parseStudents: parseStudents, buildReport: buildReport, teacherSets: teacherSets, childSummary: childSummary, norm: norm, shrinkLogo: shrinkLogo,
+    levelOf: levelOf, parseEmails: parseEmails, buildReport: buildReport, teacherSets: teacherSets, childSummary: childSummary, norm: norm, shrinkLogo: shrinkLogo,
     online: function () { return !!(AFAL.cloud && AFAL.cloud.client && AFAL.cloud.client()); },
     linkMe: function () { return rpc('link_me').then(function (d) { return (d && d[0]) || null; }); },
     mine: function () { return rpc('my_school').then(function (d) { return (d && d[0]) || null; }); },
@@ -127,14 +114,18 @@
     saveBank: function (schoolId, sets) {
       try { return run(cl().from('school_bank').upsert({ school_id: schoolId, sets: sets, updated_at: new Date().toISOString() }).select('school_id')); } catch (e) { return Promise.reject(e); }
     },
-    links: function () {
-      try { return run(cl().from('student_links').select('id, school_id, teacher_id, student_name, grade, class_name, parent_email, created_at').order('student_name')); } catch (e) { return Promise.reject(e); }
-    },
-    addLinks: function (rows) {
-      try { return run(cl().from('student_links').insert(rows).select('id')); } catch (e) { return Promise.reject(e); }
-    },
-    removeLink: function (id) {
-      try { return run(cl().from('student_links').delete().eq('id', id).select('id')); } catch (e) { return Promise.reject(e); }
+    /* parent <-> child links (no codes): the parent writes the child's e-mail and the child confirms once,
+       or the child writes the parent's e-mail. Only results of a student signed in to their own account count. */
+    family: function () { return rpc('family_mine').then(function (d) { return d || { parents: [], children: [] }; }); },
+    requestChild: function (email) { return rpc('family_request_child', { p_email: String(email || '').trim().toLowerCase() }); },
+    addParent: function (email) { return rpc('family_add_parent', { p_email: String(email || '').trim().toLowerCase() }); },
+    answer: function (id, ok) { return rpc('family_answer', { p_id: id, p_ok: !!ok }); },
+    unlink: function (id) { return rpc('family_remove', { p_id: id }); },
+    record: function (r) {
+      try {
+        return run(cl().from('child_results').insert({ game_id: String(r.g || 'quiz').slice(0, 30), title: String(r.title || '').slice(0, 120), pct: Math.max(0, Math.min(100, Math.round(+r.p || 0))),
+          correct: Math.max(0, Math.min(1000, r.c | 0)), total: Math.max(0, Math.min(1000, r.tot | 0)), inc: !!r.inc, kind: r.kind === 'live' || r.kind === 'homework' ? r.kind : 'code' }));
+      } catch (e) { return Promise.reject(e); }
     },
     children: function () { return rpc('parent_children').then(function (d) { return d || []; }); }
   };
