@@ -337,6 +337,7 @@
     var rec = null;
     if (!curRound.preview) {
       rec = T.makeResult(p, curRound.name, r, curRound.attempt, curRound.group); if (p.inc) { rec.inc = 1; }
+      recordForParent(p, r, curRound.room ? 'live' : curRound.hw ? 'homework' : 'code');
       var mine = !!T.getExam(p.id);
       if (curRound.room) { curRound.room.send({ op: 'result', rec: rec }); mine = true; }
       else if (mine) T.addResult(rec);
@@ -360,7 +361,7 @@
     $$('#teacher .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tTab); });
     $('#tschool').innerHTML = sbadge();
     var el = $('#tpanel');
-    if (tTab === 'sets') renderSets(el); else if (tTab === 'results') renderResults(el); else if (tTab === 'students') teacherLinks(el); else renderExams(el);
+    if (tTab === 'sets') renderSets(el); else if (tTab === 'results') renderResults(el); else renderExams(el);
     if (AFAL.ads) AFAL.ads.mountAll($('#teacher'));
   }
   function setSummary(s) { var c = Q.count(s); return [c.cat ? N(c.cat) + ' تصنيف' : '', c.tf ? N(c.tf) + ' صواب وخطأ' : '', c.mcq ? N(c.mcq) + ' اختيار' : ''].filter(Boolean).join(' · '); }
@@ -981,7 +982,7 @@
      sessions and results by grade/class with the three levels, keeps a shared question bank, writes student records
      with the parent's e-mail, and sets its name and logo. Parent: sees only the children whose record carries the
      parent's e-mail. A teacher linked to a school sees the school's logo on the teacher room, sessions and reports. */
-  var SC = AFAL.school, schoolInfo = null, sc = { tab: 'teachers', ov: null, links: null, bank: null, f: {}, open: {} };
+  var SC = AFAL.school, schoolInfo = null, sc = { tab: 'teachers', ov: null, bank: null, f: {}, open: {} };
   function sbadge(info) {
     info = info || schoolInfo; if (!info || !info.name) return '';
     return '<div class="sbadge">' + (info.logo ? '<img src="' + esc(info.logo) + '" alt="">' : '') + '<bdi>' + esc(info.name) + '</bdi></div>';
@@ -1015,7 +1016,7 @@
     SC.mine().then(function (m) {
       if (!m || !m.owner) return schoolSetup();
       schoolInfo = { id: m.id, name: m.name, logo: m.logo }; renderSchoolBar();
-      return Promise.all([SC.overview(), SC.links(), SC.bank(m.id)]).then(function (a) { sc.ov = a[0]; sc.links = a[1] || []; sc.bank = a[2] || []; renderSchool(); });
+      return Promise.all([SC.overview(), SC.bank(m.id)]).then(function (a) { sc.ov = a[0]; sc.bank = a[1] || []; renderSchool(); });
     }).then(null, function (e) {
       el.innerHTML = '<div class="empty">' + scErr(e) + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="scRetry">حاول مرة أخرى</button></div>';
       $('#scRetry').onclick = loadSchool;
@@ -1037,7 +1038,7 @@
     $('#scTabs').hidden = false;
     $$('#scTabs .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-stab') === sc.tab); });
     var el = $('#spanel');
-    if (sc.tab === 'reports') scReports(el); else if (sc.tab === 'bank') scBank(el); else if (sc.tab === 'students') linksPanel(el, true); else if (sc.tab === 'profile') scProfile(el); else scTeachers(el);
+    if (sc.tab === 'reports') scReports(el); else if (sc.tab === 'bank') scBank(el); else if (sc.tab === 'profile') scProfile(el); else scTeachers(el);
   }
   function reloadOverview(then) { return SC.overview().then(function (o) { sc.ov = o; renderSchool(); if (then) then(); }, function (e) { toast(scErr(e)); }); }
   var ST_LABEL = { added: 'أُضيف، وينتظر أول دخول له', linked: 'أُضيف ورُبط بالمدرسة', exists: 'موجود في القائمة من قبل', invalid: 'بريد غير صحيح', other_school: 'مسجَّل في مدرسة أخرى', limit: 'تجاوزت الحد الأقصى للقائمة' };
@@ -1124,46 +1125,6 @@
     if ($('#spNoLogo')) $('#spNoLogo').onclick = function () { SC.setSchool(info.id, { logo: null }).then(function () { schoolInfo.logo = null; done(); }, function (er) { $('#spMsg').textContent = scErr(er); }); };
   }
 
-  /* ----- student records + parent e-mail: the same panel for the school and for a teacher ----- */
-  function linksPanel(el, isSchool) {
-    var links = (isSchool ? sc.links : tLinks) || [], teachers = isSchool ? ((sc.ov && sc.ov.teachers) || []).filter(function (t) { return t.linked; }) : [];
-    var tname = {}; teachers.forEach(function (t) { tname[t.id] = t.name || t.email; });
-    el.innerHTML = '<div class="flowhead"><div><b>سجلات الطلاب وبريد وليّ الأمر</b><span>اكتب بريد وليّ الأمر في سجل الطالب. يدخل وليّ الأمر من بطاقة «وليّ أمر» بحساب Google بهذا البريد، فيرى نتائج ابنه فقط. اكتب اسم الطالب كما يكتبه هو عند دخول الجلسات.</span></div></div>' +
-      '<form class="form" id="lkForm"><div class="row2"><label class="fld"><span>اسم الطالب</span><input id="lkName" maxlength="60" dir="auto" autocomplete="off"></label><label class="fld"><span>الصف</span><input id="lkGrade" maxlength="20" dir="auto" placeholder="مثلًا: الخامس"></label><label class="fld"><span>الشعبة</span><input id="lkCls" maxlength="20" dir="auto" placeholder="مثلًا: أ"></label></div>' +
-      '<div class="row2"><label class="fld"><span>بريد وليّ الأمر (Gmail)</span><input id="lkMail" maxlength="254" dir="ltr" type="email" autocomplete="off" placeholder="parent@gmail.com"></label>' +
-      (isSchool ? '<label class="fld"><span>المعلّم</span><select id="lkT"><option value="">كل معلّمي المدرسة</option>' + teachers.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name || t.email) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
-      '<p class="small errline" id="lkMsg"></p><div class="row"><button class="btn main" type="submit" id="lkAdd">أضف الطالب</button></div></form>' +
-      '<details class="qpaste"><summary>أضف قائمة طلاب دفعة واحدة</summary><div class="hint">طالب في كل سطر: الاسم، الصف، الشعبة، بريد وليّ الأمر (ويمكن اللصق من Excel).</div><textarea id="lkPaste" dir="auto" rows="4"></textarea><div class="row"><button class="btn" type="button" id="lkPasteGo">أضف القائمة</button></div></details>' +
-      (links.length ? '<div class="scroll"><table class="tbl lktbl"><thead><tr><th>الطالب</th><th>الصف</th><th>الشعبة</th><th>بريد وليّ الأمر</th>' + (isSchool ? '<th>المعلّم</th>' : '') + '<th></th></tr></thead><tbody>' + links.map(function (l) {
-        return '<tr><td><bdi>' + esc(l.student_name) + '</bdi></td><td><bdi>' + esc(l.grade || '—') + '</bdi></td><td><bdi>' + esc(l.class_name || '—') + '</bdi></td><td class="em"><bdi dir="ltr">' + esc(l.parent_email) + '</bdi></td>' + (isSchool ? '<td>' + (l.teacher_id ? '<bdi>' + esc(tname[l.teacher_id] || '') + '</bdi>' : '<span class="small mut">كل المعلّمين</span>') + '</td>' : '') + '<td><button class="btn ghost sm" type="button" data-lk="' + esc(l.id) + '">احذف</button></td></tr>';
-      }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد سجلات طلاب بعد.</div>');
-    function base() { return isSchool ? { school_id: schoolInfo.id } : { teacher_id: Auth.uid() }; }
-    function reload() { return SC.links().then(function (d) { if (isSchool) sc.links = d || []; else tLinks = d || []; if (isSchool) renderSchool(); else renderTeacher(); }); }
-    function add(rows, msg) {
-      return SC.addLinks(rows).then(function () { return reload(); }).then(function () { toast(msg); }, function (e) { var m = $('#lkMsg'); if (m) m.textContent = scErr(e); });
-    }
-    $('#lkForm').onsubmit = function (e) {
-      e.preventDefault(); var nm = $('#lkName').value.trim(), mail = $('#lkMail').value.trim().toLowerCase();
-      if (!nm) { $('#lkMsg').textContent = 'اكتب اسم الطالب'; return; }
-      if (!SC.parseEmails(mail).emails.length || SC.parseEmails(mail).emails[0] !== mail) { $('#lkMsg').textContent = 'اكتب بريد وليّ الأمر صحيحًا'; return; }
-      var r = base(); r.student_name = nm; r.grade = $('#lkGrade').value.trim(); r.class_name = $('#lkCls').value.trim(); r.parent_email = mail;
-      if (isSchool && $('#lkT').value) r.teacher_id = $('#lkT').value;
-      add([r], 'أُضيف الطالب');
-    };
-    $('#lkPasteGo').onclick = function () {
-      var p = SC.parseStudents($('#lkPaste').value);
-      if (!p.rows.length) { $('#lkMsg').textContent = 'لم أجد سطرًا صحيحًا. اكتب في كل سطر: الاسم، الصف، الشعبة، البريد'; return; }
-      add(p.rows.slice(0, 300).map(function (x) { var r = base(); for (var k in x) r[k] = x[k]; return r; }), p.bad.length ? 'أُضيفت القائمة، وبقيت أسطر غير صحيحة' : 'أُضيفت القائمة');
-    };
-    $$('[data-lk]', el).forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-lk'); confirmBox('هل تريد حذف سجل هذا الطالب؟', 'لن يرى وليّ الأمر نتائج ابنه بعد الحذف. نتائج الطالب نفسها لا تُحذف.', function () { SC.removeLink(id).then(reload, function (e) { toast(scErr(e)); }); }); }; });
-  }
-  var tLinks = null;
-  function teacherLinks(el) {
-    var s = Auth.session();
-    if (!s || !s.cloud || !scOnline()) { el.innerHTML = '<div class="empty">سجلات الطلاب وبريد وليّ الأمر تعمل بعد الدخول بحساب Google.</div>'; return; }
-    if (tLinks === null) { el.innerHTML = '<div class="empty">جارٍ التحميل…</div>'; SC.links().then(function (d) { tLinks = d || []; if (tTab === 'students') renderTeacher(); }, function (e) { el.innerHTML = '<div class="empty">' + scErr(e) + '</div>'; }); return; }
-    linksPanel(el, false);
-  }
   /* the school's shared bank inside the teacher's «مجموعات أسئلتي» */
   function teacherBank(box) {
     if (!schoolInfo || !box) return;
@@ -1174,30 +1135,88 @@
     }, function () {});
   }
 
-  /* ----- parent ----- */
+  /* ----- parent: adds the e-mails their children sign in with (school or personal); each child confirms once ----- */
+  function famErr(e, who) {
+    var m = String((e && e.cause && e.cause.message) || (e && e.message) || '');
+    if (/bad email/.test(m)) return Auth.ERR.email;
+    if (/self/.test(m)) return who === 'parent' ? 'هذا بريدك أنت. اكتب البريد الذي يدخل به ابنك.' : 'هذا بريدك أنت. اكتب بريد وليّ أمرك.';
+    if (/limit/.test(m)) return 'وصلت إلى الحد الأقصى من الحسابات المرتبطة';
+    if (/only|no email/.test(m)) return 'هذه الخاصية تعمل بعد الدخول بحساب Google';
+    return scErr(e);
+  }
   function openParent() { stopAttract(); quitGame(); closeModal(); show('parent'); pageBar('#pa'); loadParent(); }
   function loadParent() {
     var el = $('#ppanel');
     if (!scOnline()) { el.innerHTML = '<div class="empty">' + scErr({ code: 'offline' }) + '</div>'; return; }
     el.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-    SC.children().then(renderParent, function (e) { el.innerHTML = '<div class="empty">' + scErr(e) + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="paRetry">حاول مرة أخرى</button></div>'; $('#paRetry').onclick = loadParent; });
+    Promise.all([SC.children(), SC.family()]).then(function (a) { renderParent(a[0], a[1]); }, function (e) {
+      el.innerHTML = '<div class="empty">' + scErr(e) + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="paRetry">حاول مرة أخرى</button></div>'; $('#paRetry').onclick = loadParent;
+    });
   }
-  function renderParent(kids) {
-    var el = $('#ppanel'), s = Auth.session() || {};
-    if (!kids || !kids.length) {
-      el.innerHTML = '<div class="pcard pempty"><h2>لا يوجد ابن مرتبط بحسابك بعد</h2><p>اطلب من معلّم ابنك أو من مدرسته أن يكتب بريدك هذا في سجل ابنك على منصة أفعل:</p>' +
-        (s.username ? '<p class="em big"><bdi dir="ltr">' + esc(s.username) + '</bdi></p>' : '') + '<p class="small">بعد إضافته، حدّث الصفحة فتظهر نتائج ابنك هنا.</p><div class="row" style="justify-content:center"><button class="btn main" type="button" id="paRe">حدّث</button></div></div>';
-      $('#paRe').onclick = loadParent; return;
-    }
-    el.innerHTML = kids.map(function (c) {
-      var sum = SC.childSummary(c), rs = c.results || [];
-      return '<div class="pcard kid"><div class="kidhead">' + (c.logo ? '<img class="klogo" src="' + esc(c.logo) + '" alt="">' : '') + '<div><h2><bdi>' + esc(c.name) + '</bdi></h2><div class="meta">' + fieldBit('الصف', c.grade) + fieldBit('الشعبة', c['class']) + (c.school ? '<span><bdi>' + esc(c.school) + '</bdi></span>' : '') + fieldBit('المعلّم', c.teacher) + '</div></div></div>' +
+  function renderParent(kids, fam) {
+    var el = $('#ppanel'); kids = kids || []; fam = fam || { children: [] };
+    var waiting = (fam.children || []).filter(function (c) { return !c.approved; });
+    var addCard = '<div class="pcard addkid"><h2>' + (kids.length ? 'أضف ابنًا آخر' : 'أضف حسابات أبنائك') + '</h2>' +
+      '<p class="sub">اكتب البريد الذي يدخل به ابنك إلى منصة أفعل، سواء كان بريد المدرسة أو بريده الشخصي. يظهر لابنك طلب عند دخوله التالي، وبعد موافقته تظهر نتائجه هنا.</p>' +
+      '<form class="form" id="kidForm"><div class="kidrow"><input id="kidMail" type="email" dir="ltr" maxlength="254" autocomplete="off" placeholder="student@school.edu" aria-label="بريد ابنك"><button class="btn main" type="submit" id="kidAdd">أضف</button></div><p class="small errline" id="kidMsg"></p></form>' +
+      (waiting.length ? '<h3 class="fhead">بانتظار موافقة الابن</h3><ul class="waitlist">' + waiting.map(function (c) { return '<li><bdi dir="ltr">' + esc(c.email || '') + '</bdi><button class="btn ghost sm" type="button" data-unk="' + esc(c.id) + '">ألغِ الطلب</button></li>'; }).join('') + '</ul>' : '') + '</div>';
+    var cards = kids.map(function (c) {
+      var sum = SC.childSummary(c), rs = c.results || [], gs = (c.games || []).filter(function (x) { return x.level > 0 || x.stars > 0; });
+      return '<div class="pcard kid"><div class="kidhead"><div><h2><bdi>' + esc(c.name) + '</bdi></h2>' + (c.email ? '<div class="small mut"><bdi dir="ltr">' + esc(c.email) + '</bdi></div>' : '') + '</div><button class="btn ghost sm" type="button" data-unk="' + esc(c.id) + '">فك الربط</button></div>' +
         '<div class="stats"><div class="stat"><b>' + N(sum.n) + '</b><span>نشاط</span></div><div class="stat"><b>' + (sum.n ? N(sum.avg) + '٪' : '—') + '</b><span>المتوسط</span></div><div class="stat"><b>' + (sum.lv ? levelChip(sum.avg) : '—') + '</b><span>المستوى</span></div></div>' +
-        (rs.length ? '<div class="scroll"><table class="tbl ktbl"><thead><tr><th></th><th>اللعبة</th><th>النشاط</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + rs.map(function (r) {
+        (gs.length ? '<h3 class="fhead">تقدّمه في الألعاب</h3><div class="meta gprog">' + gs.map(function (x) { return '<span><b>' + gameName(x.g) + '</b> <i>المرحلة</i> <b>' + N(x.level) + '</b> · ★ ' + N(x.stars) + '</span>'; }).join('') + '</div>' : '') +
+        (rs.length ? '<h3 class="fhead">الجلسات والواجبات</h3><div class="scroll"><table class="tbl ktbl"><thead><tr><th></th><th>اللعبة</th><th>النشاط</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + rs.map(function (r) {
           return '<tr><td>' + levelChip(+r.p || 0) + '</td><td>' + gameName(r.g) + '</td><td><bdi>' + esc(r.title || '—') + '</bdi>' + (r.inc ? ' <span class="incb" title="لعب بالوضع المبسّط">دمج</span>' : '') + '</td><td class="n">' + N(+r.p || 0) + '٪</td><td class="n">' + N(+r.c || 0) + '/' + N(+r.tot || 0) + '</td><td class="n"><bdi dir="ltr">' + esc(r.d || '') + '</bdi></td></tr>';
-        }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج بعد. تظهر هنا بعد أن يلعب ابنك جلسة أو واجبًا عند معلّمه.</div>') + '</div>';
-    }).join('') + lvLegend(null);
+        }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج جلسات بعد. تظهر هنا بعد أن يلعب ابنك جلسة أو واجبًا وهو داخل بحسابه.</div>') + '</div>';
+    }).join('');
+    el.innerHTML = cards + addCard + (kids.length ? lvLegend(null) : '') + '<p class="small mut pnote">تظهر هنا نتائج ما يلعبه ابنك وهو داخل بحسابه فقط. ولا يرى أحد غيرك أبناءك المرتبطين بحسابك.</p>';
+    $('#kidForm').onsubmit = function (e) {
+      e.preventDefault(); var mail = $('#kidMail').value.trim().toLowerCase();
+      var ok = SC.parseEmails(mail).emails; if (ok.length !== 1 || ok[0] !== mail) { $('#kidMsg').textContent = Auth.ERR.email; return; }
+      $('#kidAdd').disabled = true;
+      SC.requestChild(mail).then(function () { toast('أُرسل الطلب إلى ابنك'); loadParent(); }, function (er) { $('#kidAdd').disabled = false; $('#kidMsg').textContent = famErr(er, 'parent'); });
+    };
+    $$('[data-unk]', el).forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-unk');
+        confirmBox('هل تريد فك الربط بهذا الحساب؟', 'لن تظهر لك نتائجه بعد ذلك، ويمكنك إضافته مرة أخرى في أي وقت.', function () { SC.unlink(id).then(loadParent, function (er) { toast(scErr(er)); }); }, 'فك الربط');
+      };
+    });
   }
+
+  /* ----- student: confirms a parent's request with one tap, or adds a parent's e-mail ----- */
+  function studentCloud() { var s = Auth.session(); return !!(s && s.cloud && !s.guest && s.role === 'student' && scOnline()); }
+  function familyStudent() { if (!studentCloud()) return; SC.family().then(familyStudentModal, function (e) { toast(scErr(e)); }); }
+  function familyStudentModal(fam) {
+    var ps = (fam && fam.parents) || [], asks = ps.filter(function (p) { return p.byParent && !p.approved; }), linked = ps.filter(function (p) { return p.approved; });
+    openModal('<h2>وليّ أمري</h2>' +
+      asks.map(function (p) { return '<div class="famask"><p><b>طلب متابعة</b></p><p>يريد صاحب هذا البريد متابعة نتائجك في منصة أفعل:</p><p class="em big"><bdi dir="ltr">' + esc(p.email) + '</bdi></p><p class="small">وافق إن كان وليّ أمرك.</p><div class="row"><button class="btn main" type="button" data-fy="' + esc(p.id) + '">موافق</button><button class="btn ghost" type="button" data-fn="' + esc(p.id) + '">رفض</button></div></div>'; }).join('') +
+      (linked.length ? '<h3 class="fhead">مرتبط بحسابك</h3><ul class="waitlist">' + linked.map(function (p) { return '<li><bdi dir="ltr">' + esc(p.email) + '</bdi><button class="btn ghost sm" type="button" data-fx="' + esc(p.id) + '">فك الربط</button></li>'; }).join('') + '</ul>' : '') +
+      '<form class="form" id="famForm"><label class="fld"><span>بريد وليّ أمرك</span><input id="famMail" type="email" dir="ltr" maxlength="254" autocomplete="off" placeholder="parent@gmail.com"></label><p class="small errline" id="famMsg"></p><div class="row"><button class="btn sun" type="submit" id="famAdd">اربط</button><button class="btn ghost" type="button" id="famNo">إغلاق</button></div></form>' +
+      '<p class="small mut">يرى وليّ أمرك نتائج ما تلعبه وأنت داخل بحسابك فقط.</p>');
+    function again() { SC.family().then(familyStudentModal, function (e) { toast(scErr(e)); }); }
+    $$('#modalCard [data-fy]').forEach(function (b) { b.onclick = function () { b.disabled = true; SC.answer(b.getAttribute('data-fy'), true).then(function () { toast('تم الربط بوليّ أمرك'); again(); }, function (e) { toast(famErr(e)); }); }; });
+    $$('#modalCard [data-fn]').forEach(function (b) { b.onclick = function () { b.disabled = true; SC.answer(b.getAttribute('data-fn'), false).then(again, function (e) { toast(famErr(e)); }); }; });
+    $$('#modalCard [data-fx]').forEach(function (b) { b.onclick = function () { b.disabled = true; SC.unlink(b.getAttribute('data-fx')).then(again, function (e) { toast(famErr(e)); }); }; });
+    $('#famNo').onclick = closeModal;
+    $('#famForm').onsubmit = function (e) {
+      e.preventDefault(); var mail = $('#famMail').value.trim().toLowerCase(), ok = SC.parseEmails(mail).emails;
+      if (ok.length !== 1 || ok[0] !== mail) { $('#famMsg').textContent = Auth.ERR.email; return; }
+      $('#famAdd').disabled = true;
+      SC.addParent(mail).then(function () { toast('تم الربط بوليّ أمرك'); again(); }, function (er) { $('#famAdd').disabled = false; $('#famMsg').textContent = famErr(er); });
+    };
+  }
+  /* when a signed-in student arrives and a parent has asked to follow them, the request opens at once */
+  function checkFamilyRequests() {
+    if (!studentCloud()) return;
+    SC.family().then(function (fam) { if ((fam.parents || []).some(function (p) { return p.byParent && !p.approved; }) && !$('#modal').classList.contains('on') && !current) familyStudentModal(fam); }, function () {});
+  }
+  /* a session or homework played while signed in counts for the linked parent */
+  function recordForParent(p, r, kind) {
+    if (!studentCloud()) return;
+    SC.record({ g: p.g, title: p.t, p: r.pct, c: r.correct, tot: r.total, inc: !!p.inc, kind: kind }).then(null, function () {});
+  }
+
   /* where each signed-in role lands */
   function homeFor() {
     var r = Auth.role(), s = Auth.session();
@@ -1285,18 +1304,20 @@
     };
     setTimeout(function () { var f = $('#auName') || $('#auUser'); if (f) f.focus(); }, 50);
   }
-  function enterSite() { closeModal(); applyRole(); if (homeFor()) return; go('home'); startAttract(); loadTeacherSchool(); }
+  function enterSite() { closeModal(); applyRole(); if (homeFor()) return; go('home'); startAttract(); loadTeacherSchool(); checkFamilyRequests(); }
   function accountMenu() {
     var s = Auth.session(); if (!s) return roleScreen();
     var lbl = ROLE_AR[s.role] || 'طالب';
     openModal('<span class="kicker">' + lbl + (s.guest ? ' · دون حساب' : '') + '</span><h2>' + esc(s.name || lbl) + '</h2>' +
       (s.username ? '<p class="sub" dir="ltr">' + (s.cloud ? '' : '@') + esc(s.username) + '</p>' : '') +
+      (s.role === 'student' && s.cloud && !s.guest ? '<div class="row" style="margin-bottom:8px"><button class="btn sun" id="acFamily">وليّ أمري</button></div>' : '') +
       ((s.role === 'parent' || s.role === 'school') && s.cloud ? '<div class="row" style="margin-bottom:8px"><button class="btn main" id="acMine">' + (s.role === 'school' ? 'صفحة المدرسة' : 'صفحة وليّ الأمر') + '</button><button class="btn" id="acGames">الألعاب</button></div>' : '') +
       '<div class="row"><button class="btn" id="acSwitch">' + (s.guest ? 'إنشاء حساب أو تسجيل الدخول' : 'تبديل الحساب أو الدور') + '</button><button class="btn ghost" id="acOut">تسجيل الخروج</button><button class="btn ghost" id="acNo">إغلاق</button></div>');
     $('#acSwitch').onclick = function () { Auth.signOut().then(function () { location.reload(); }); };
     $('#acOut').onclick = function () { Auth.signOut().then(function () { location.reload(); }); };
     $('#acNo').onclick = closeModal;
     if ($('#acMine')) $('#acMine').onclick = function () { closeModal(); homeFor(); };
+    if ($('#acFamily')) $('#acFamily').onclick = function () { familyStudent(); };
     if ($('#acGames')) $('#acGames').onclick = function () { closeModal(); go('home'); };
   }
   function initRoles() {
@@ -1323,12 +1344,12 @@
     if (AFAL.cloud && AFAL.cloud.online() && AFAL.cloud.adopt) AFAL.cloud.adopt().then(function (s) {
       if (s) { applyRole(); enterSite(); toast('أهلًا بك'); }
       else if (hadSession && !Auth.session()) { applyRole(); roleScreen(); }   // the sign-in ended (not remembered)
-      else loadTeacherSchool();
+      else { loadTeacherSchool(); checkFamilyRequests(); }
     });
     if (AFAL.ads) { AFAL.ads.mountAll(D); AFAL.ads.guard(); }
 
     // dev hook for automated play tests (does nothing for players)
-    g.AFAL_DEV = { school: function (d) { schoolInfo = d.info; sc.ov = d.ov; sc.links = d.links || []; sc.bank = d.bank || []; if (d.tab) sc.tab = d.tab; stopAttract(); closeModal(); show('school'); pageBar('#sc'); renderSchoolBar(); renderSchool(); }, parent: function (kids) { stopAttract(); closeModal(); show('parent'); pageBar('#pa'); renderParent(kids); }, room: function () { return room; }, openRoom: openRoom, go: go, preLevel: preLevel, startSolo: startSolo, startLocal: startLocal, current: function () { return current; }, seats: seats, setGame: function (id) { curGame = id; mGame = id; }, openExamCode: openExamCode, GAMES: GAMES };
+    g.AFAL_DEV = { school: function (d) { schoolInfo = d.info; sc.ov = d.ov; sc.bank = d.bank || []; if (d.tab) sc.tab = d.tab; stopAttract(); closeModal(); show('school'); pageBar('#sc'); renderSchoolBar(); renderSchool(); }, parent: function (kids, fam) { stopAttract(); closeModal(); show('parent'); pageBar('#pa'); renderParent(kids, fam || { children: [] }); }, family: function (fam) { familyStudentModal(fam); }, room: function () { return room; }, openRoom: openRoom, go: go, preLevel: preLevel, startSolo: startSolo, startLocal: startLocal, current: function () { return current; }, seats: seats, setGame: function (id) { curGame = id; mGame = id; }, openExamCode: openExamCode, GAMES: GAMES };
   }
   var fontsReady = D.fonts && D.fonts.load ? Promise.all([D.fonts.load('400 20px Lalezar'), D.fonts.load('900 20px Cairo'), D.fonts.load('700 20px Cairo')]) : Promise.resolve();
   Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 1500); })]).then(boot, boot);
