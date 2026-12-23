@@ -591,3 +591,14 @@ kbd{direction:ltr;unicode-bidi:isolate}
 .rolecards{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:600px){.rolecards{grid-template-columns:minmax(0,1fr)}}
 .rcard b{overflow-wrap:anywhere}
+/* v1.0.2 role screen fits one screen: sizes follow the screen height; top room keeps the logo below the language button */
+#role .rolewrap{padding:clamp(58px,8vh,76px) 18px clamp(12px,2.5vh,24px)}
+#role .rolebrand svg{width:clamp(38px,6.5vh,64px);height:clamp(38px,6.5vh,64px)}
+#role .rolebrand b{font-size:clamp(28px,4.6vh,40px)}
+#role .rolejoin{padding-block:clamp(8px,1.8vh,16px)}
+#role .rolejoin .code input,#role .rolejoin .code .btn{min-height:0;padding-block:clamp(6px,1.3vh,12px)}
+#role h1{font-size:clamp(30px,5.6vh,64px);margin:clamp(6px,1.4vh,18px) 0}
+#role .rcard{min-height:clamp(64px,13vh,150px);padding:clamp(8px,1.8vh,28px) 20px}
+#role .rcard b{font-size:clamp(26px,4.4vh,40px)}
+#role .roleacc{margin-top:clamp(10px,2.4vh,28px);gap:clamp(6px,1.3vh,12px)}
+#role .roleacc .btn{padding-block:clamp(8px,1.6vh,15px);font-size:clamp(16px,2.4vh,20px)}
