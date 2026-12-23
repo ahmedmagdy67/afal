@@ -1193,7 +1193,7 @@
       var sum = SC.childSummary(c), rs = c.results || [];
       return '<div class="pcard kid"><div class="kidhead">' + (c.logo ? '<img class="klogo" src="' + esc(c.logo) + '" alt="">' : '') + '<div><h2><bdi>' + esc(c.name) + '</bdi></h2><div class="meta">' + fieldBit('الصف', c.grade) + fieldBit('الشعبة', c['class']) + (c.school ? '<span><bdi>' + esc(c.school) + '</bdi></span>' : '') + fieldBit('المعلّم', c.teacher) + '</div></div></div>' +
         '<div class="stats"><div class="stat"><b>' + N(sum.n) + '</b><span>نشاط</span></div><div class="stat"><b>' + (sum.n ? N(sum.avg) + '٪' : '—') + '</b><span>المتوسط</span></div><div class="stat"><b>' + (sum.lv ? levelChip(sum.avg) : '—') + '</b><span>المستوى</span></div></div>' +
-        (rs.length ? '<div class="scroll"><table class="tbl"><thead><tr><th></th><th>اللعبة</th><th>النشاط</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + rs.map(function (r) {
+        (rs.length ? '<div class="scroll"><table class="tbl ktbl"><thead><tr><th></th><th>اللعبة</th><th>النشاط</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + rs.map(function (r) {
           return '<tr><td>' + levelChip(+r.p || 0) + '</td><td>' + gameName(r.g) + '</td><td><bdi>' + esc(r.title || '—') + '</bdi>' + (r.inc ? ' <span class="incb" title="لعب بالوضع المبسّط">دمج</span>' : '') + '</td><td class="n">' + N(+r.p || 0) + '٪</td><td class="n">' + N(+r.c || 0) + '/' + N(+r.tot || 0) + '</td><td class="n"><bdi dir="ltr">' + esc(r.d || '') + '</bdi></td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج بعد. تظهر هنا بعد أن يلعب ابنك جلسة أو واجبًا عند معلّمه.</div>') + '</div>';
     }).join('') + lvLegend(null);
