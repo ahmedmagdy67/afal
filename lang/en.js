@@ -1089,5 +1089,13 @@ AFAL.i18n.register('en', { name: 'English', dir: 'ltr' }, {
   "هذا الحساب مرتبط بك من قبل": "This account is already linked to you",
   "اكتب الرمز المكوّن من ٦ أرقام.": "Type the 6-digit code.",
   "تم الربط بحساب ابنك": "Linked to your child's account",
-  "أرسلنا رمزًا جديدًا إلى بريد ابنك": "We sent a new code to your child's e-mail"
+  "أرسلنا رمزًا جديدًا إلى بريد ابنك": "We sent a new code to your child's e-mail",
+  "أنشأنا رمزًا من ٦ أرقام يظهر لابنك حين يدخل إلى منصة أفعل بحسابه. اطلبه منه واكتبه هنا.": "We made a 6-digit code. Your child sees it when they sign in to the AF'AL Platform. Ask them for it and type it here.",
+  "أرسلنا رمزًا من ٦ أرقام إلى بريد ابنك، ويظهر له أيضًا حين يدخل إلى منصة أفعل بحسابه. اطلبه منه واكتبه هنا.": "We sent a 6-digit code to your child's e-mail; they also see it when they sign in to the AF'AL Platform. Ask them for it and type it here.",
+  "أرسلنا رمزًا من ٦ أرقام إلى هذا البريد، ويظهر لابنك أيضًا حين يدخل إلى منصة أفعل بحسابه. اطلبه منه واكتبه هنا.": "We sent a 6-digit code to this e-mail; your child also sees it when they sign in to the AF'AL Platform. Ask them for it and type it here.",
+  "يظهر لابنك رمز من ٦ أرقام حين يدخل إلى منصة أفعل بهذا البريد (من «وليّ أمري»). اطلبه منه واكتبه هنا.": "Your child sees a 6-digit code when they sign in to the AF'AL Platform with this e-mail (under \"My parent\"). Ask them for it and type it here.",
+  "اكتب البريد الذي يدخل به ابنك إلى منصة أفعل، سواء كان بريد المدرسة أو بريده الشخصي. يظهر لابنك رمز من ٦ أرقام حين يدخل بحسابه، فاطلبه منه واكتبه هنا ليكتمل الربط.": "Type the e-mail your child uses to sign in to the AF'AL Platform, whether a school e-mail or a personal one. Your child sees a 6-digit code when they sign in; ask them for it and type it here to finish linking.",
+  "إن كان وليّ أمرك فأعطه هذا الرمز ليكتبه في صفحته:": "If this is your parent, give them this code to type on their page:",
+  "الرمز صالح ٣٠ دقيقة. إن لم تعرف صاحب هذا البريد فاضغط «رفض».": "The code is valid for 30 minutes. If you don't know this e-mail, press \"Decline\".",
+  "رُفض الطلب": "Request declined"
 });
