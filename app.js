@@ -368,13 +368,14 @@
   function renderSets(el) {
     var sets = T.sets();
     el.innerHTML = '<div class="flowhead"><div><b>كيف تعمل؟</b><span>اكتب مجموعة أسئلة مرة واحدة، ثم اختر أي لعبة: جلسة مباشرة في الصف يدخلها الطلاب برمز، أو واجب منزلي برابط.</span></div><button class="btn main big" id="newSet">+ مجموعة أسئلة جديدة</button></div>' +
-      (sets.length ? '<div class="list">' + sets.map(function (s) { return '<div class="ecard setcard"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + setSummary(s) + '</span></div><div class="acts"><button class="btn main" data-live="' + s.id + '">ابدأ جلسة مباشرة</button><button class="btn sun" data-hw="' + s.id + '">أرسل واجبًا</button><button class="btn" data-ed="' + s.id + '">تعديل</button><button class="btn ghost" data-del="' + s.id + '">مسح</button></div></div>'; }).join('') + '</div>'
+      (sets.length ? '<div class="list">' + sets.map(function (s) { return '<div class="ecard setcard"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + setSummary(s) + '</span></div><div class="acts"><button class="btn main" data-live="' + s.id + '">ابدأ جلسة مباشرة</button><button class="btn sun" data-hw="' + s.id + '">أرسل واجبًا</button><button class="btn" data-ed="' + s.id + '">تعديل</button><button class="btn wsbtn" data-wss="' + s.id + '">ورقة عمل</button><button class="btn ghost" data-del="' + s.id + '">مسح</button></div></div>'; }).join('') + '</div>'
         : '<div class="empty">لا توجد مجموعات أسئلة بعد. أنشئ مجموعة واكتب أسئلتك، أو أضفها من البنك الجاهز، أو الصقها من أي ملف.</div>') + '<div id="sbankBox"></div>';
     teacherBank($('#sbankBox'));
     $('#newSet').onclick = function () { editSet(null); };
     $$('[data-ed]', el).forEach(function (b) { b.onclick = function () { editSet(T.getSet(b.getAttribute('data-ed'))); }; });
     $$('[data-live]', el).forEach(function (b) { b.onclick = function () { pickGame(T.getSet(b.getAttribute('data-live')), 'live'); }; });
     $$('[data-hw]', el).forEach(function (b) { b.onclick = function () { pickGame(T.getSet(b.getAttribute('data-hw')), 'hw'); }; });
+    $$('[data-wss]', el).forEach(function (b) { b.onclick = function () { openWorksheet(T.getSet(b.getAttribute('data-wss')), null); }; });
     $$('[data-del]', el).forEach(function (b) { b.onclick = function () { confirmBox('هل تريد حذف مجموعة الأسئلة هذه؟', 'ستبقى الجلسات والواجبات المنشأة منها، لكن لن تتمكن من تعديلها.', function () { T.deleteSet(b.getAttribute('data-del')); renderTeacher(); }); }; });
   }
   /* set -> game -> settings -> live session (code + QR) or homework (link + QR) */
@@ -544,6 +545,48 @@
       tTab = 'sets'; renderTeacher();
     };
   }
+  /* ---------- worksheet: the set's (or the session's) questions as a Word / PDF sheet in three levels ---------- */
+  var WS_KEY = 'afal.ws';
+  function wsSaved() { try { return JSON.parse(localStorage.getItem(WS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function wsYear(lang) { var d = new Date(), a = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1, s = a + ' – ' + (a + 1); return lang === 'ar' ? N(s) : s; }
+  function openWorksheet(set, ex) {
+    if (!set) return toast('حُذف بنك الأسئلة الخاص به');
+    var W = AFAL.worksheet, c0 = Q.count(set);
+    if (!W || !(c0.cat || c0.tf || c0.mcq)) return toast('لا توجد أسئلة في هذه المجموعة بعد.');
+    var sv = wsSaved(), per = (sv.sets || {})[set.id] || {}, lang = W.detectLang(set) || 'ar', cn = W.counts(W.build(set, {}, {}));
+    var school = (schoolInfo && schoolInfo.name) || sv.school || '';
+    var fld = function (id, label, val, ph) { return '<label class="fld"><span>' + label + '</span><input id="' + id + '" value="' + esc(val || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></label>'; };
+    openModal('<span class="kicker">' + esc(ex ? ex.title : set.title) + '</span><h2>ورقة عمل</h2>' +
+      '<p class="sub">أسئلة هذه المجموعة نفسها في ورقة بثلاثة مستويات، دون إجابات للطالب.</p>' +
+      '<div class="wscount"><span class="lv lv-r">●</span><b>' + N(cn.r) + '</b><span class="lv lv-b">■</span><b>' + N(cn.b) + '</b><span class="lv lv-g">▲</span><b>' + N(cn.g) + '</b></div>' +
+      '<div class="row2">' + fld('wsTitle', 'عنوان الورقة', per.title || set.title) + fld('wsSchool', 'اسم المدرسة', school) +
+      fld('wsYear', 'العام الدراسي', sv.year || wsYear(lang)) + fld('wsSubject', 'المادة', per.subject || sv.subject) + fld('wsGrade', 'الصف', (ex && ex.grade) || per.grade || sv.grade) + '</div>' +
+      '<details class="wsmore"' + (per.standard || per.objective ? ' open' : '') + '><summary class="small">المعيار والهدف (اختياري)</summary><div class="row2">' + fld('wsStd', 'المعيار', per.standard) + fld('wsObj', 'الهدف', per.objective) + '</div></details>' +
+      '<div class="set"><span>أضف صفحة الإجابات للمعلّم</span><button type="button" class="tgl' + (sv.key ? ' on' : '') + '" id="wsKey" onclick="this.classList.toggle(\'on\')"></button></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn main" id="wsDocx">تنزيل Word</button><button class="btn sun" id="wsPdf">PDF أو طباعة</button><button class="btn ghost" id="wsNo">إغلاق</button></div>');
+    $('#wsNo').onclick = closeModal;
+    function read() {
+      var v = function (id) { return $('#' + id).value.trim(); };
+      var meta = { title: v('wsTitle'), school: v('wsSchool'), year: v('wsYear'), subject: v('wsSubject'), grade: v('wsGrade'), standard: v('wsStd'), objective: v('wsObj') };
+      var key = $('#wsKey').classList.contains('on'), s2 = wsSaved();
+      s2.school = meta.school; s2.year = meta.year; s2.subject = meta.subject; s2.grade = meta.grade; s2.key = key;
+      s2.sets = s2.sets || {}; s2.sets[set.id] = { title: meta.title !== set.title ? meta.title : '', subject: meta.subject, grade: meta.grade, standard: meta.standard, objective: meta.objective };
+      try { localStorage.setItem(WS_KEY, JSON.stringify(s2)); } catch (e) {}
+      return { meta: meta, key: key };
+    }
+    /* logos: the school's on the start side when there is one, the platform's otherwise */
+    function make() {
+      var r = read(), sl = schoolInfo && schoolInfo.logo, plat = 'icons/favicon.svg';
+      return Promise.all([W.loadLogo(sl || plat), sl ? W.loadLogo(plat) : Promise.resolve(null)]).then(function (lg) { return W.build(set, r.meta, { key: r.key, logos: lg }); });
+    }
+    $('#wsDocx').onclick = function () { var b = this; b.disabled = true; make().then(function (M) { W.downloadDocx(M); toast('نُزّلت ورقة Word'); }, function () { toast('تعذّر تجهيز الورقة. أعد المحاولة.'); }).then(function () { b.disabled = false; }); };
+    $('#wsPdf').onclick = function () {
+      var w = window.open('', '_blank');
+      if (!w) return toast('اسمح للموقع بفتح نافذة جديدة، ثم أعد المحاولة');
+      try { w.document.write('<!DOCTYPE html><meta charset="utf-8"><p style="font:18px system-ui;text-align:center;margin-top:40px">' + esc(I18T('جارٍ تجهيز الورقة…')) + '</p>'); } catch (e) {}
+      make().then(function (M) { W.openPdf(M, { print: I18T('اطبع أو احفظ PDF'), hint: I18T('في نافذة الطباعة اختر حفظ بتنسيق PDF لحفظ الملف.') }, w); }, function () { try { w.close(); } catch (e) {} toast('تعذّر تجهيز الورقة. أعد المحاولة.'); });
+    };
+  }
   function confirmBox(title, sub, yes, yesLabel) {
     openModal('<h2>' + esc(title) + '</h2><p class="sub">' + esc(sub) + '</p><div class="row"><button class="btn" id="cfY" style="background:#FF3B5C">' + (yesLabel || 'احذف') + '</button><button class="btn ghost" id="cfN">لا</button></div>');
     $('#cfY').onclick = function () { closeModal(); yes(); }; $('#cfN').onclick = closeModal;
@@ -555,13 +598,14 @@
   function renderExams(el) {
     var ex = T.exams();
     el.innerHTML = '<div class="row" style="margin-bottom:14px"><button class="btn main big" id="newEx">+ جلسة أو واجب جديد</button><span class="small mut">اختر المجموعة ← اختر اللعبة ← ابدأ الجلسة أو أرسل الواجب</span></div>' +
-      (ex.length ? '<div class="list">' + ex.map(function (e) { return '<div class="ecard"><h3>' + esc(e.title) + '</h3><div class="meta">' + examMeta(e) + '</div><div class="acts"><button class="btn main" data-room="' + e.id + '">ابدأ جلسة مباشرة</button><button class="btn sun" data-code="' + e.id + '">رابط الواجب</button><button class="btn" data-here="' + e.id + '">طالب يلعب هنا</button><button class="btn" data-try="' + e.id + '">جرّبه</button><button class="btn" data-rep="' + e.id + '">التقرير</button><button class="btn ghost" data-edx="' + e.id + '">تعديل</button><button class="btn ghost" data-dx="' + e.id + '">مسح</button></div></div>'; }).join('') + '</div>'
+      (ex.length ? '<div class="list">' + ex.map(function (e) { return '<div class="ecard"><h3>' + esc(e.title) + '</h3><div class="meta">' + examMeta(e) + '</div><div class="acts"><button class="btn main" data-room="' + e.id + '">ابدأ جلسة مباشرة</button><button class="btn sun" data-code="' + e.id + '">رابط الواجب</button><button class="btn" data-here="' + e.id + '">طالب يلعب هنا</button><button class="btn" data-try="' + e.id + '">جرّبه</button><button class="btn" data-rep="' + e.id + '">التقرير</button><button class="btn wsbtn" data-ws="' + e.id + '">ورقة عمل</button><button class="btn ghost" data-edx="' + e.id + '">تعديل</button><button class="btn ghost" data-dx="' + e.id + '">مسح</button></div></div>'; }).join('') + '</div>'
         : '<div class="empty">' + (T.sets().length ? 'لا توجد جلسات أو واجبات بعد. من «مجموعات أسئلتي» اختر مجموعة ثم «ابدأ جلسة مباشرة» أو «أرسل واجبًا».' : 'ابدأ بمجموعة أسئلة، ثم ابدأ منها جلسة مباشرة أو أرسلها واجبًا داخل أي لعبة.') + '</div>');
     $('#newEx').onclick = function () { startWizard(); };
     $$('[data-edx]', el).forEach(function (b) { b.onclick = function () { editExam(T.getExam(b.getAttribute('data-edx'))); }; });
     $$('[data-dx]', el).forEach(function (b) { b.onclick = function () { confirmBox('هل تريد حذف الاختبار؟', 'ستُحذف النتائج المسجلة له أيضًا.', function () { T.deleteExam(b.getAttribute('data-dx')); renderTeacher(); }); }; });
     $$('[data-room]', el).forEach(function (b) { b.onclick = function () { openRoom(T.getExam(b.getAttribute('data-room'))); }; });
     $$('[data-rep]', el).forEach(function (b) { b.onclick = function () { tTab = 'results'; repExam = b.getAttribute('data-rep'); renderTeacher(); }; });
+    $$('[data-ws]', el).forEach(function (b) { b.onclick = function () { var e = T.getExam(b.getAttribute('data-ws')); openWorksheet(e && T.getSet(e.setId), e); }; });
     $$('[data-code]', el).forEach(function (b) { b.onclick = function () { showCode(T.getExam(b.getAttribute('data-code'))); }; });
     $$('[data-try]', el).forEach(function (b) { b.onclick = function () { var e = T.getExam(b.getAttribute('data-try')); if (!T.getSet(e.setId)) return toast('حُذف بنك الأسئلة الخاص به'); curRound = { payload: T.payload(e), name: 'المعلّم', attempt: 0, preview: true }; startRound(); }; });
     $$('[data-here]', el).forEach(function (b) { b.onclick = function () { var e = T.getExam(b.getAttribute('data-here')); if (!T.getSet(e.setId)) return toast('حُذف بنك الأسئلة الخاص به'); T.examCode(e).then(openExamCode); }; });
