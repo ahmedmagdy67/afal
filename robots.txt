@@ -1,0 +1,7 @@
+# منصة أفعل
+User-agent: *
+Allow: /
+Disallow: /tests/
+
+# عند النشر: استبدل afal.example بالنطاق الحقيقي (انظر docs/DEPLOY.md)
+Sitemap: https://ahmedmagdy67.github.io/afal/sitemap.xml

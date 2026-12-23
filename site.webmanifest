@@ -1,0 +1,20 @@
+{
+  "name": "منصة أفعل",
+  "short_name": "أفعل",
+  "description": "منصة أفعل: ألعاب تعليمية عربية للمعلم والطالب. يكتب المعلم أسئلته مرة واحدة ويستخدمها في كل الألعاب، في جلسة مباشرة داخل الصف برمز يدخل به الطلاب دون حساب، أو واجب منزلي، ويرى تقريرًا لكل طالب.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1A1446",
+  "theme_color": "#1A1446",
+  "icons": [
+    {
+      "src": "icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
