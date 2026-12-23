@@ -1073,12 +1073,12 @@
     function sel(id, label, list, cur, all) {
       return '<label class="fld"><span>' + label + '</span><select id="' + id + '"><option value="">' + all + '</option>' + list.map(function (x) { var v = x.id || x, t = x.name || x; return '<option value="' + esc(v) + '"' + (String(cur || '') === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>';
     }
-    el.innerHTML = sbadge() + '<div class="row2 filters">' + sel('rfG', 'الصف', R.grades, f.grade, 'كل الصفوف') + sel('rfC', 'الشعبة', R.classes, f.cls, 'كل الشعب') + sel('rfT', 'المعلّم', R.teachers, f.teacher, 'كل المعلّمين') + '</div>' +
+    el.innerHTML = '<div class="row2 filters">' + sel('rfG', 'الصف', R.grades, f.grade, 'كل الصفوف') + sel('rfC', 'الشعبة', R.classes, f.cls, 'كل الشعب') + sel('rfT', 'المعلّم', R.teachers, f.teacher, 'كل المعلّمين') + '</div>' +
       '<div class="stats" style="margin-top:12px"><div class="stat"><b>' + N(T0.sessions) + '</b><span>جلسة وواجب</span></div><div class="stat"><b>' + N(T0.students) + '</b><span>نتيجة طالب</span></div><div class="stat"><b>' + N(T0.avg) + '٪</b><span>المتوسط</span></div></div>' +
       lvLegend(T0) +
-      (R.rows.length ? '<div class="list">' + R.rows.map(function (x) {
+      (R.rows.length ? '<div class="list rlist">' + R.rows.map(function (x) {
         var key = x.teacherId + ':' + x.id, open = !!sc.open[key];
-        return '<div class="ecard rcard"><h3><bdi>' + esc(x.title) + '</bdi></h3><div class="meta">' + fieldBit('المعلّم', x.teacher) + '<span>' + gameName(x.game) + '</span>' + fieldBit('الصف', x.grade) + fieldBit('الشعبة', x.cls) + (x.date ? '<span><bdi dir="ltr">' + esc(x.date) + '</bdi></span>' : '') + '</div>' +
+        return '<div class="ecard rcard' + (open ? ' open' : '') + '"><h3><bdi>' + esc(x.title) + '</bdi></h3><div class="meta">' + fieldBit('المعلّم', x.teacher) + '<span>' + gameName(x.game) + '</span>' + fieldBit('الصف', x.grade) + fieldBit('الشعبة', x.cls) + (x.date ? '<span><bdi dir="ltr">' + esc(x.date) + '</bdi></span>' : '') + '</div>' +
           '<div class="lvrow"><span class="lvn">' + levelChip(10) + ' <b>' + N(x.lv.r) + '</b></span><span class="lvn">' + levelChip(60) + ' <b>' + N(x.lv.b) + '</b></span><span class="lvn">' + levelChip(90) + ' <b>' + N(x.lv.g) + '</b></span><span class="avg"><i>المتوسط</i> <b>' + N(x.avg) + '٪</b></span>' +
           (x.n ? '<button class="btn sm" type="button" data-op="' + esc(key) + '">' + (open ? 'أخفِ الطلاب' : 'الطلاب') + ' <b>' + N(x.n) + '</b></button>' : '<span class="small mut">لا نتائج بعد</span>') + '</div>' +
           (open ? '<div class="scroll"><table class="tbl"><thead><tr><th></th><th>الاسم</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + x.students.map(function (s) { return '<tr><td>' + levelChip(s.p) + '</td><td><bdi>' + esc(s.n) + '</bdi>' + (s.inc ? ' <span class="incb" title="لعب بالوضع المبسّط">دمج</span>' : '') + '</td><td class="n">' + N(s.p) + '٪</td><td class="n">' + N(s.c) + '/' + N(s.tot) + '</td><td class="n"><bdi dir="ltr">' + esc(s.d) + '</bdi></td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</div>';
@@ -1205,7 +1205,7 @@
     if (s && s.cloud && cloudOn() && r === 'parent') { openParent(); return true; }
     return false;
   }
-  $$('#scTabs .tab').forEach(function (b) { b.addEventListener('click', function () { sc.tab = b.getAttribute('data-stab'); AFAL.audio.click(); renderSchool(); }); });
+  $$('#scTabs .tab').forEach(function (b) { b.addEventListener('click', function () { sc.tab = b.getAttribute('data-stab'); AFAL.audio.click(); var sc0 = $('#school .scroll'); if (sc0) sc0.scrollTop = 0; renderSchool(); }); });
 
   /* ---------- who is using the site: student or teacher (engine/auth.js) ----------
      First screen = role choice. Student: games + the exam-code box, no teacher tools.
