@@ -24,7 +24,7 @@
 <link rel="preload" href="fonts/cairo-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cairo-arabic-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css?v=1.0.5">
+<link rel="stylesheet" href="css/app.css?v=1.0.6">
 </head>
 <body>
 <script>/* hide the first screen until the Arabic fonts are in, so it never shows a fallback font (max 1.5 s) */
@@ -165,12 +165,44 @@
     <h2 style="margin:0;font-size:30px">غرفة المعلّم</h2><span></span>
   </header>
   <div class="scroll"><div class="wrap">
+    <div id="tschool"></div>
     <div class="tabs" role="tablist">
-      <button class="tab on" data-tab="sets">مجموعات أسئلتي</button><button class="tab" data-tab="exams">الجلسات والواجبات</button><button class="tab" data-tab="results">التقرير</button>
+      <button class="tab on" data-tab="sets">مجموعات أسئلتي</button><button class="tab" data-tab="exams">الجلسات والواجبات</button><button class="tab" data-tab="results">التقرير</button><button class="tab" data-tab="students">طلابي وأولياء الأمور</button>
     </div>
     <div id="tpanel"></div>
     <div class="adwrap" data-ad="teacher" hidden></div>
   </div></div>
+</section>
+
+<!-- SCHOOL -->
+<section class="screen" id="school" aria-label="صفحة المدرسة">
+  <header class="bar">
+    <div class="sbrand" id="scBrand"></div>
+    <div class="pills">
+      <button class="btn sm ghost gamesb" data-go="home" type="button">الألعاب</button>
+      <button class="ib langb" id="scLang" type="button" data-noi18n>EN</button>
+      <button class="ib accb" id="scAcc" type="button" aria-label="الحساب"></button>
+    </div>
+  </header>
+  <div class="scroll"><div class="wrap">
+    <div class="tabs" role="tablist" id="scTabs" hidden>
+      <button class="tab on" data-stab="teachers" type="button">المعلّمون</button><button class="tab" data-stab="reports" type="button">التقارير</button><button class="tab" data-stab="bank" type="button">بنك الأسئلة المشترك</button><button class="tab" data-stab="students" type="button">الطلاب وأولياء الأمور</button><button class="tab" data-stab="profile" type="button">بيانات المدرسة</button>
+    </div>
+    <div id="spanel"></div>
+  </div></div>
+</section>
+
+<!-- PARENT -->
+<section class="screen" id="parent" aria-label="صفحة وليّ الأمر">
+  <header class="bar">
+    <div class="sbrand"><svg width="36" height="36"><use href="#i-logo"/></svg><b class="ptitle">متابعة أبنائي</b></div>
+    <div class="pills">
+      <button class="btn sm ghost gamesb" data-go="home" type="button">الألعاب</button>
+      <button class="ib langb" id="paLang" type="button" data-noi18n>EN</button>
+      <button class="ib accb" id="paAcc" type="button" aria-label="الحساب"></button>
+    </div>
+  </header>
+  <div class="scroll"><div class="wrap"><div id="ppanel"></div></div></div>
 </section>
 
 <!-- SHOP -->
@@ -206,16 +238,16 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="config.js?v=1.0.5"></script>
+<script src="config.js?v=1.0.6"></script>
 <script>/* the Supabase library is loaded only when the site is connected to its server (config.js) */
 if (window.AFAL_CONFIG && AFAL_CONFIG.supabaseUrl && AFAL_CONFIG.supabaseAnonKey) document.write('<script src="vendor/supabase.umd.js"><\/script>');</script>
 <script src="vendor/qrcode.js"></script>
-<script src="engine/core.js?v=1.0.5"></script>
-<script src="engine/auth.js?v=1.0.5"></script>
-<script src="engine/cloud.js?v=1.0.5"></script>
+<script src="engine/core.js?v=1.0.6"></script>
+<script src="engine/auth.js?v=1.0.6"></script>
+<script src="engine/cloud.js?v=1.0.6"></script>
 <script>AFAL.cloud.init();</script>
 <script src="engine/i18n.js"></script>
-<script src="lang/en.js?v=1.0.5"></script>
+<script src="lang/en.js?v=1.0.6"></script>
 <script src="engine/bank.js?v=1.0.5"></script>
 <script src="lang/en.bank.js?v=1.0.5"></script>
 <script src="engine/questions.js?v=1.0.5"></script>
@@ -226,6 +258,7 @@ if (window.AFAL_CONFIG && AFAL_CONFIG.supabaseUrl && AFAL_CONFIG.supabaseAnonKey
 <script src="engine/live.js?v=1.0.5"></script>
 <script src="engine/ads.js?v=1.0.5"></script>
 <script src="engine/teacher.js?v=1.0.5"></script>
+<script src="engine/school.js?v=1.0.6"></script>
 <script src="games/sortfactory/sim.js?v=1.0.5"></script>
 <script src="games/sortfactory/render.js?v=1.0.5"></script>
 <script src="games/sortfactory/game.js?v=1.0.5"></script>
@@ -246,6 +279,6 @@ if (window.AFAL_CONFIG && AFAL_CONFIG.supabaseUrl && AFAL_CONFIG.supabaseAnonKey
 <script src="games/carball/sim.js?v=1.0.5"></script>
 <script src="games/carball/game.js?v=1.0.5"></script>
 <script src="games/carball/lang.en.js?v=1.0.5"></script>
-<script src="app.js?v=1.0.5"></script>
+<script src="app.js?v=1.0.6"></script>
 </body>
 </html>

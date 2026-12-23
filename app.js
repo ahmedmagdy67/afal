@@ -355,11 +355,12 @@
 
   /* ---------- teacher room ---------- */
   var tTab = 'sets';
-  $$('.tab').forEach(function (b) { b.addEventListener('click', function () { tTab = b.getAttribute('data-tab'); AFAL.audio.click(); renderTeacher(); }); });
+  $$('#teacher .tab').forEach(function (b) { b.addEventListener('click', function () { tTab = b.getAttribute('data-tab'); AFAL.audio.click(); renderTeacher(); }); });
   function renderTeacher() {
-    $$('.tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tTab); });
+    $$('#teacher .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tTab); });
+    $('#tschool').innerHTML = sbadge();
     var el = $('#tpanel');
-    if (tTab === 'sets') renderSets(el); else if (tTab === 'results') renderResults(el); else renderExams(el);
+    if (tTab === 'sets') renderSets(el); else if (tTab === 'results') renderResults(el); else if (tTab === 'students') teacherLinks(el); else renderExams(el);
     if (AFAL.ads) AFAL.ads.mountAll($('#teacher'));
   }
   function setSummary(s) { var c = Q.count(s); return [c.cat ? N(c.cat) + ' تصنيف' : '', c.tf ? N(c.tf) + ' صواب وخطأ' : '', c.mcq ? N(c.mcq) + ' اختيار' : ''].filter(Boolean).join(' · '); }
@@ -367,7 +368,8 @@
     var sets = T.sets();
     el.innerHTML = '<div class="flowhead"><div><b>كيف تعمل؟</b><span>اكتب مجموعة أسئلة مرة واحدة، ثم اختر أي لعبة: جلسة مباشرة في الصف يدخلها الطلاب برمز، أو واجب منزلي برابط.</span></div><button class="btn main big" id="newSet">+ مجموعة أسئلة جديدة</button></div>' +
       (sets.length ? '<div class="list">' + sets.map(function (s) { return '<div class="ecard setcard"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + setSummary(s) + '</span></div><div class="acts"><button class="btn main" data-live="' + s.id + '">ابدأ جلسة مباشرة</button><button class="btn sun" data-hw="' + s.id + '">أرسل واجبًا</button><button class="btn" data-ed="' + s.id + '">تعديل</button><button class="btn ghost" data-del="' + s.id + '">مسح</button></div></div>'; }).join('') + '</div>'
-        : '<div class="empty">لا توجد مجموعات أسئلة بعد. أنشئ مجموعة واكتب أسئلتك، أو أضفها من البنك الجاهز، أو الصقها من أي ملف.</div>');
+        : '<div class="empty">لا توجد مجموعات أسئلة بعد. أنشئ مجموعة واكتب أسئلتك، أو أضفها من البنك الجاهز، أو الصقها من أي ملف.</div>') + '<div id="sbankBox"></div>';
+    teacherBank($('#sbankBox'));
     $('#newSet').onclick = function () { editSet(null); };
     $$('[data-ed]', el).forEach(function (b) { b.onclick = function () { editSet(T.getSet(b.getAttribute('data-ed'))); }; });
     $$('[data-live]', el).forEach(function (b) { b.onclick = function () { pickGame(T.getSet(b.getAttribute('data-live')), 'live'); }; });
@@ -541,13 +543,13 @@
       tTab = 'sets'; renderTeacher();
     };
   }
-  function confirmBox(title, sub, yes) {
-    openModal('<h2>' + esc(title) + '</h2><p class="sub">' + esc(sub) + '</p><div class="row"><button class="btn" id="cfY" style="background:#FF3B5C">احذف</button><button class="btn ghost" id="cfN">لا</button></div>');
+  function confirmBox(title, sub, yes, yesLabel) {
+    openModal('<h2>' + esc(title) + '</h2><p class="sub">' + esc(sub) + '</p><div class="row"><button class="btn" id="cfY" style="background:#FF3B5C">' + (yesLabel || 'احذف') + '</button><button class="btn ghost" id="cfN">لا</button></div>');
     $('#cfY').onclick = function () { closeModal(); yes(); }; $('#cfN').onclick = closeModal;
   }
   function examMeta(ex) {
     var c = ex.cfg, s = T.getSet(ex.setId);
-    return '<span>' + GAMES[ex.game].name + '</span><span>' + (c.isExam ? 'اختبار' : 'تدريب') + '</span><span>' + (c.groups > 1 ? 'جماعي، ' + AR.count(c.groups, 'grp') + '، حد كل مجموعة ' + N(c.groupMax || 15) : 'فردي') + '</span><span>' + (s ? esc(s.title) : 'حُذف البنك') + '</span>' + (c.timeLimit ? '<span>' + AR.count(Math.round(c.timeLimit / 60), 'min') + '</span>' : '') + (c.isExam ? '<span>محاولات: ' + (c.attempts ? N(c.attempts) : 'مفتوحة') + '</span><span>نجاح ' + N(c.pass) + '٪</span>' : '') + '<span>' + AR.count(T.results(ex.id).length, 'res') + '</span>';
+    return '<span>' + GAMES[ex.game].name + '</span><span>' + (c.isExam ? 'اختبار' : 'تدريب') + '</span><span>' + (c.groups > 1 ? 'جماعي، ' + AR.count(c.groups, 'grp') + '، حد كل مجموعة ' + N(c.groupMax || 15) : 'فردي') + '</span><span>' + (s ? esc(s.title) : 'حُذف البنك') + '</span>' + (c.timeLimit ? '<span>' + AR.count(Math.round(c.timeLimit / 60), 'min') + '</span>' : '') + (c.isExam ? '<span>محاولات: ' + (c.attempts ? N(c.attempts) : 'مفتوحة') + '</span><span>نجاح ' + N(c.pass) + '٪</span>' : '') + fieldBit('الصف', ex.grade) + fieldBit('الشعبة', ex.cls) + '<span>' + AR.count(T.results(ex.id).length, 'res') + '</span>';
   }
   function renderExams(el) {
     var ex = T.exams();
@@ -592,6 +594,7 @@
       '<label class="fld"><span>اسم الاختبار</span><input id="xTitle" maxlength="60" value="' + esc(ex.title) + '" placeholder="مثلًا: اختبار الأسبوع"></label>' +
       '<div class="fld"' + (opt2.hideGame ? ' hidden' : '') + '><span>اللعبة، أو اختبار سريع دون لعبة</span><div class="gpick three" id="xGame">' + EXAM_ORDER.map(function (id) { return '<button type="button" data-g="' + id + '" class="' + (ex.game === id ? 'on' : '') + '"><canvas width="240" height="150"></canvas><span>' + GAMES[id].name + '</span></button>'; }).join('') + '</div></div>' +
       '<label class="fld"><span>بنك الأسئلة</span><select id="xSet">' + T.sets().map(function (s) { return opt(s.id, ex.setId, esc(s.title) + ' (' + setSummary(s) + ')'); }).join('') + '</select></label>' +
+      '<div class="row2"><label class="fld"><span>الصف (اختياري)</span><input id="xGrade" maxlength="20" dir="auto" value="' + esc(ex.grade || '') + '" placeholder="مثلًا: الخامس"></label><label class="fld"><span>الشعبة (اختياري)</span><input id="xCls" maxlength="20" dir="auto" value="' + esc(ex.cls || '') + '" placeholder="مثلًا: أ"></label></div>' +
       '<div class="row2"><label class="fld"><span>النوع</span><select id="xMode">' + opt(1, c.isExam ? 1 : 0, 'اختبار (درجة ومحاولات)') + opt(0, c.isExam ? 1 : 0, 'تدريب (أرواح وتكرار)') + '</select></label>' +
       '<label class="fld"><span>' + (ex.game === 'squad' ? 'مدة المباراة' : 'الوقت') + '</span><select id="xTime">' + [[0, ex.game === 'squad' ? '5 دقائق (الافتراضي)' : 'دون وقت محدد'], [120, 'دقيقتان'], [180, '3 دقائق'], [300, '5 دقائق'], [600, '10 دقائق'], [900, '15 دقيقة'], [1200, '20 دقيقة']].map(function (o) { return opt(o[0], c.timeLimit, o[1]); }).join('') + '</select></label>' +
       '<label class="fld"><span>عدد المحاولات</span><select id="xAtt">' + [[1, 'محاولة واحدة'], [2, 'محاولتان'], [3, '3 محاولات'], [0, 'مفتوحة']].map(function (o) { return opt(o[0], c.attempts, o[1]); }).join('') + '</select></label>' +
@@ -620,6 +623,7 @@
     $('#xSave').onclick = function () {
       var title = $('#xTitle').value.trim(); if (!title) { toast('اكتب اسمًا'); return; }
       ex.title = title; ex.setId = $('#xSet').value; if (opt2.live) ex.live = true;
+      ex.grade = $('#xGrade').value.trim().slice(0, 20); ex.cls = $('#xCls').value.trim().slice(0, 20);
       ex.cfg = { isExam: $('#xMode').value === '1', timeLimit: +$('#xTime').value, attempts: +$('#xAtt').value, pass: +$('#xPass').value, count: +$('#xCount').value, speed: +$('#xSpeed').value, lives: $('#xMode').value === '1' ? 0 : +$('#xLives').value,
         shuffle: $('[data-x="shuffle"]').classList.contains('on'), review: $('[data-x="review"]').classList.contains('on'), inclusion: $('[data-x="inclusion"]').classList.contains('on'), mods: {},
         groups: 0, groupMax: +$('#xGMax').value, assign: $('#xAssign').value };
@@ -865,7 +869,7 @@
     var el = $('#rmBody'); if (room.remote) return renderStudentRoom(el); if (!room.host || !room.host.room) { el.innerHTML = ''; return; }
     var r = room.host.room, b = room.host.board, ex = room.ex, grp = r.groups > 0;
     $('#rmTitle').textContent = ex.title;
-    var head = '<div class="rmhead"><div><span class="kicker">' + (grp ? 'اختبار جماعي، ' + AR.count(r.groups, 'grp') + '، حد كل مجموعة ' + N(r.groupMax) : 'اختبار فردي · رابط واحد للجميع والأسئلة نفسها') + ' · ' + GAMES[ex.game].name + '</span>' +
+    var head = sbadge() + '<div class="rmhead"><div><span class="kicker">' + (grp ? 'اختبار جماعي، ' + AR.count(r.groups, 'grp') + '، حد كل مجموعة ' + N(r.groupMax) : 'اختبار فردي · رابط واحد للجميع والأسئلة نفسها') + ' · ' + GAMES[ex.game].name + '</span>' +
       '<div class="rmcode" id="rmCode">' + r.code + '</div><div class="small">رمز الغرفة · <span dir="ltr">' + esc(roomLink(r.code)) + '</span></div></div><canvas id="rmQR" class="rmqr" aria-label="QR"></canvas><div class="rmcount"><b>' + N(r.count) + '</b><span>من ' + N(r.max) + '</span></div></div>';
     if (r.state === 'lobby') {
       var people = function (list) { return list.map(function (p) { return '<button class="pchip' + (room.sel === p.seat ? ' sel' : '') + (room.me && room.me.seat === p.seat ? ' me' : '') + '" data-seat="' + p.seat + '">' + esc(p.name) + '</button>'; }).join(''); };
@@ -967,9 +971,241 @@
     btn.textContent = other ? other.name : '';   // shows the language you switch TO, in its own name (English / العربية)
     btn.title = other ? other.name : '';
     btn.onclick = function () { if (list.length > 2) { go('settings'); return; } if (other) I.set(other.code); };
-    var rb = $('#roleLang');   // the role screen has its own switch: it is the first screen, before the top bar exists
-    if (rb) { rb.textContent = btn.textContent; rb.title = btn.title; rb.onclick = function () { if (other) I.set(other.code); }; }
+    ['#roleLang', '#scLang', '#paLang'].forEach(function (id) {   // the role, school and parent screens have their own switch
+      var rb = $(id); if (rb) { rb.textContent = btn.textContent; rb.title = btn.title; rb.onclick = function () { if (other) I.set(other.code); }; }
+    });
   }
+
+  /* ---------- school page and parent page (engine/school.js) ----------
+     School: adds its teachers by their work e-mails (linked automatically at their Google sign-in), sees their
+     sessions and results by grade/class with the three levels, keeps a shared question bank, writes student records
+     with the parent's e-mail, and sets its name and logo. Parent: sees only the children whose record carries the
+     parent's e-mail. A teacher linked to a school sees the school's logo on the teacher room, sessions and reports. */
+  var SC = AFAL.school, schoolInfo = null, sc = { tab: 'teachers', ov: null, links: null, bank: null, f: {}, open: {} };
+  function sbadge(info) {
+    info = info || schoolInfo; if (!info || !info.name) return '';
+    return '<div class="sbadge">' + (info.logo ? '<img src="' + esc(info.logo) + '" alt="">' : '') + '<bdi>' + esc(info.name) + '</bdi></div>';
+  }
+  function gameName(id) { return GAMES[id] ? GAMES[id].name : (id ? esc(id) : '—'); }
+  function scErr(e) { return e && e.code === 'offline' ? 'هذه الصفحة تحتاج إلى الاتصال بالخادم. تحقّق من الإنترنت ثم حدّث الصفحة.' : 'تعذّر الاتصال، حاول مرة أخرى'; }
+  function scOnline() { return !!(SC && SC.online()); }
+  function lvLegend(counts) {
+    return '<div class="lvlegend">' + ['r', 'b', 'g'].map(function (k) { return '<span>' + levelChip(k === 'g' ? 90 : k === 'b' ? 60 : 10) + ' ' + LEVEL[k][1] + (counts ? ' <b>' + N(counts[k]) + '</b>' : '') + '</span>'; }).join('') + '<span class="small mut">أقل من ٥٠٪ · من ٥٠ إلى ٧٩٪ · ٨٠٪ فأكثر</span></div>';
+  }
+  function fieldBit(label, val) { return val ? '<span><i>' + label + '</i> <bdi>' + esc(val) + '</bdi></span>' : ''; }
+  /* a teacher linked to a school: name + logo for the teacher room, sessions and reports */
+  function loadTeacherSchool() {
+    var s = Auth.session(); if (!s || !s.cloud || s.role !== 'teacher' || !scOnline()) return;
+    SC.linkMe().then(function (x) {
+      schoolInfo = x && x.school_id ? { id: x.school_id, name: x.school_name, logo: x.logo } : null;
+      if ($('#teacher').classList.contains('on')) renderTeacher();
+    }, function () {});
+  }
+  function pageBar(sel) {
+    var s = Auth.session(), b = $(sel + 'Acc'); if (b) { b.textContent = s ? (s.name || ROLE_AR[s.role] || '') : ''; b.onclick = accountMenu; }
+  }
+
+  /* ----- school ----- */
+  function openSchool() { stopAttract(); quitGame(); closeModal(); show('school'); pageBar('#sc'); loadSchool(); }
+  function renderSchoolBar() { $('#scBrand').innerHTML = sbadge() || '<b class="ptitle">صفحة المدرسة</b>'; }
+  function loadSchool() {
+    var el = $('#spanel'); renderSchoolBar(); $('#scTabs').hidden = true;
+    if (!scOnline()) { el.innerHTML = '<div class="empty">' + scErr({ code: 'offline' }) + '</div>'; return; }
+    el.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+    SC.mine().then(function (m) {
+      if (!m || !m.owner) return schoolSetup();
+      schoolInfo = { id: m.id, name: m.name, logo: m.logo }; renderSchoolBar();
+      return Promise.all([SC.overview(), SC.links(), SC.bank(m.id)]).then(function (a) { sc.ov = a[0]; sc.links = a[1] || []; sc.bank = a[2] || []; renderSchool(); });
+    }).then(null, function (e) {
+      el.innerHTML = '<div class="empty">' + scErr(e) + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="scRetry">حاول مرة أخرى</button></div>';
+      $('#scRetry').onclick = loadSchool;
+    });
+  }
+  function schoolSetup() {
+    $('#spanel').innerHTML = '<div class="pcard setup"><h2>أهلًا بك في صفحة المدرسة</h2><p class="sub">اكتب اسم المدرسة أو المؤسسة كما تريد أن يظهر للمعلّمين وأولياء الأمور.</p>' +
+      '<form class="form" id="scMakeF"><label class="fld"><span>اسم المدرسة أو المؤسسة</span><input id="scName" maxlength="120" dir="auto" autocomplete="organization"></label>' +
+      '<p class="small errline" id="scMsg"></p><div class="row"><button class="btn main" type="submit" id="scMake">احفظ وابدأ</button></div></form></div>';
+    $('#scMakeF').onsubmit = function (e) {
+      e.preventDefault(); var nm = $('#scName').value.trim();
+      if (nm.length < 2) { $('#scMsg').textContent = 'اكتب اسم المدرسة (حرفان على الأقل)'; return; }
+      $('#scMake').disabled = true;
+      SC.setup(nm).then(loadSchool, function (er) { $('#scMake').disabled = false; $('#scMsg').textContent = scErr(er); });
+    };
+    setTimeout(function () { var f = $('#scName'); if (f) f.focus(); }, 50);
+  }
+  function renderSchool() {
+    $('#scTabs').hidden = false;
+    $$('#scTabs .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-stab') === sc.tab); });
+    var el = $('#spanel');
+    if (sc.tab === 'reports') scReports(el); else if (sc.tab === 'bank') scBank(el); else if (sc.tab === 'students') linksPanel(el, true); else if (sc.tab === 'profile') scProfile(el); else scTeachers(el);
+  }
+  function reloadOverview(then) { return SC.overview().then(function (o) { sc.ov = o; renderSchool(); if (then) then(); }, function (e) { toast(scErr(e)); }); }
+  var ST_LABEL = { added: 'أُضيف، وينتظر أول دخول له', linked: 'أُضيف ورُبط بالمدرسة', exists: 'موجود في القائمة من قبل', invalid: 'بريد غير صحيح', other_school: 'مسجَّل في مدرسة أخرى', limit: 'تجاوزت الحد الأقصى للقائمة' };
+  function scTeachers(el) {
+    var ts = (sc.ov && sc.ov.teachers) || [], linked = ts.filter(function (t) { return t.linked; }).length;
+    el.innerHTML = '<div class="flowhead"><div><b>أضف معلّميك ببريد العمل الذي أعطيتهم إياه</b><span>يدخل المعلّم من بطاقة «معلّم» بحساب Google بهذا البريد نفسه، فيُربط بمدرستك تلقائيًا دون أي رمز.</span></div></div>' +
+      '<div class="form"><label class="fld"><span>بريد معلّم واحد، أو الصق قائمة (من Excel أو مفصولة بفواصل)</span><textarea id="scEmails" dir="ltr" rows="3" placeholder="teacher@school.edu"></textarea></label>' +
+      '<div class="row"><button class="btn main" id="scAdd" type="button">أضف المعلّمين</button></div><div id="scAddOut"></div></div>' +
+      '<div class="stats" style="margin-top:14px"><div class="stat"><b>' + N(ts.length) + '</b><span>في القائمة</span></div><div class="stat"><b>' + N(linked) + '</b><span>مرتبط</span></div><div class="stat"><b>' + N(ts.length - linked) + '</b><span>بانتظار أول دخول</span></div></div>' +
+      (ts.length ? '<div class="scroll"><table class="tbl"><thead><tr><th>البريد</th><th>الاسم</th><th>الحالة</th><th></th></tr></thead><tbody>' + ts.map(function (t) {
+        return '<tr><td class="em"><bdi dir="ltr">' + esc(t.email) + '</bdi></td><td>' + (t.name ? '<bdi>' + esc(t.name) + '</bdi>' : '—') + '</td><td>' + (t.linked ? '<span class="stok">مرتبط</span>' : '<span class="stwait">بانتظار أول دخول</span>') + '</td><td><button class="btn ghost sm" data-unl="' + esc(t.email) + '" type="button">إزالة</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="empty">لم تُضف معلّمين بعد.</div>');
+    $('#scAdd').onclick = function () {
+      var p = SC.parseEmails($('#scEmails').value);
+      if (!p.emails.length) { $('#scAddOut').innerHTML = '<p class="small errline">' + Auth.ERR.email + '</p>'; return; }
+      $('#scAdd').disabled = true;
+      SC.addTeachers(p.emails).then(function (res) {
+        var lines = (res || []).map(function (r) { return { email: r.email, status: r.status }; }).concat(p.bad.map(function (b) { return { email: b, status: 'invalid' }; }));
+        reloadOverview(function () {
+          $('#scAddOut').innerHTML = '<ul class="addout">' + lines.map(function (x) { return '<li class="' + (x.status === 'added' || x.status === 'linked' ? 'ok' : x.status === 'exists' ? '' : 'no') + '"><bdi dir="ltr">' + esc(x.email) + '</bdi> <span>' + (ST_LABEL[x.status] || '') + '</span></li>'; }).join('') + '</ul>';
+        });
+      }, function (e) { $('#scAdd').disabled = false; $('#scAddOut').innerHTML = '<p class="small errline">' + scErr(e) + '</p>'; });
+    };
+    $$('[data-unl]', el).forEach(function (b) {
+      b.onclick = function () {
+        var em = b.getAttribute('data-unl');
+        confirmBox('هل تريد إزالة هذا المعلّم من مدرستك؟', 'يُفك ربطه بالمدرسة، ولا تُحذف أسئلته ولا نتائجه من حسابه.', function () { SC.removeTeacher(em).then(function () { reloadOverview(); toast('أُزيل المعلّم'); }, function (e) { toast(scErr(e)); }); }, 'أزِل');
+      };
+    });
+  }
+  function scReports(el) {
+    var f = sc.f, R = SC.buildReport(sc.ov, f), T0 = R.total;
+    function sel(id, label, list, cur, all) {
+      return '<label class="fld"><span>' + label + '</span><select id="' + id + '"><option value="">' + all + '</option>' + list.map(function (x) { var v = x.id || x, t = x.name || x; return '<option value="' + esc(v) + '"' + (String(cur || '') === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>';
+    }
+    el.innerHTML = sbadge() + '<div class="row2 filters">' + sel('rfG', 'الصف', R.grades, f.grade, 'كل الصفوف') + sel('rfC', 'الشعبة', R.classes, f.cls, 'كل الشعب') + sel('rfT', 'المعلّم', R.teachers, f.teacher, 'كل المعلّمين') + '</div>' +
+      '<div class="stats" style="margin-top:12px"><div class="stat"><b>' + N(T0.sessions) + '</b><span>جلسة وواجب</span></div><div class="stat"><b>' + N(T0.students) + '</b><span>نتيجة طالب</span></div><div class="stat"><b>' + N(T0.avg) + '٪</b><span>المتوسط</span></div></div>' +
+      lvLegend(T0) +
+      (R.rows.length ? '<div class="list">' + R.rows.map(function (x) {
+        var key = x.teacherId + ':' + x.id, open = !!sc.open[key];
+        return '<div class="ecard rcard"><h3><bdi>' + esc(x.title) + '</bdi></h3><div class="meta">' + fieldBit('المعلّم', x.teacher) + '<span>' + gameName(x.game) + '</span>' + fieldBit('الصف', x.grade) + fieldBit('الشعبة', x.cls) + (x.date ? '<span><bdi dir="ltr">' + esc(x.date) + '</bdi></span>' : '') + '</div>' +
+          '<div class="lvrow"><span class="lvn">' + levelChip(10) + ' <b>' + N(x.lv.r) + '</b></span><span class="lvn">' + levelChip(60) + ' <b>' + N(x.lv.b) + '</b></span><span class="lvn">' + levelChip(90) + ' <b>' + N(x.lv.g) + '</b></span><span class="avg"><i>المتوسط</i> <b>' + N(x.avg) + '٪</b></span>' +
+          (x.n ? '<button class="btn sm" type="button" data-op="' + esc(key) + '">' + (open ? 'أخفِ الطلاب' : 'الطلاب') + ' <b>' + N(x.n) + '</b></button>' : '<span class="small mut">لا نتائج بعد</span>') + '</div>' +
+          (open ? '<div class="scroll"><table class="tbl"><thead><tr><th></th><th>الاسم</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + x.students.map(function (s) { return '<tr><td>' + levelChip(s.p) + '</td><td><bdi>' + esc(s.n) + '</bdi>' + (s.inc ? ' <span class="incb" title="لعب بالوضع المبسّط">دمج</span>' : '') + '</td><td class="n">' + N(s.p) + '٪</td><td class="n">' + N(s.c) + '/' + N(s.tot) + '</td><td class="n"><bdi dir="ltr">' + esc(s.d) + '</bdi></td></tr>'; }).join('') + '</tbody></table></div>' : '') + '</div>';
+      }).join('') + '</div>' : '<div class="empty">' + ((sc.ov && sc.ov.teachers || []).some(function (t) { return t.linked; }) ? 'لا توجد جلسات أو واجبات بهذا الاختيار.' : 'تظهر هنا جلسات معلّميك ونتائجها بعد أن يدخلوا بحساباتهم ويبدؤوا الجلسات.') + '</div>') +
+      (R.rows.length ? '<div class="row" style="margin-top:14px"><button class="btn" id="rfCopy" type="button">انسخ التقرير (للصق في Excel)</button></div>' : '');
+    $('#rfG').onchange = function () { f.grade = this.value; renderSchool(); };
+    $('#rfC').onchange = function () { f.cls = this.value; renderSchool(); };
+    $('#rfT').onchange = function () { f.teacher = this.value; renderSchool(); };
+    $$('[data-op]', el).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-op'); sc.open[k] = !sc.open[k]; renderSchool(); }; });
+    if ($('#rfCopy')) $('#rfCopy').onclick = function () {
+      var L = AFAL.i18n && AFAL.i18n.lang !== 'ar', rows = [L ? ['Teacher', 'Session', 'Game', 'Grade', 'Class', 'Date', 'Student', 'Score %', 'Correct', 'Of', 'Level'] : ['المعلّم', 'الجلسة', 'اللعبة', 'الصف', 'الشعبة', 'التاريخ', 'الطالب', 'الدرجة٪', 'صحيحة', 'من', 'المستوى']];
+      var LV = { r: L ? 'Red circle' : 'دائرة حمراء', b: L ? 'Blue square' : 'مربع أزرق', g: L ? 'Green triangle' : 'مثلث أخضر' };
+      R.rows.forEach(function (x) { var gn = AFAL.i18n ? AFAL.i18n.t(GAMES[x.game] ? GAMES[x.game].name : x.game) : x.game; x.students.forEach(function (s) { rows.push([x.teacher, x.title, gn, x.grade, x.cls, s.d, s.n, s.p, s.c, s.tot, LV[s.lv]]); }); });
+      copy(rows.map(function (r) { return r.join('\t'); }).join('\n'), 'نُسخ التقرير، الصقه في Excel أو Google Sheets');
+    };
+  }
+  function scBank(el) {
+    var bank = sc.bank || [], ts = SC.teacherSets(sc.ov), inBank = {};
+    bank.forEach(function (s) { inBank[s.src || s.id] = 1; });
+    el.innerHTML = '<div class="flowhead"><div><b>بنك الأسئلة المشترك</b><span>ما تضعه هنا يظهر لكل معلّمي مدرستك في «مجموعات أسئلتي»، فينسخه المعلّم ويستعمله في أي لعبة.</span></div></div>' +
+      '<h3 class="fhead">في البنك المشترك</h3>' + (bank.length ? '<div class="list">' + bank.map(function (s, i) { return '<div class="ecard"><h3><bdi>' + esc(s.title) + '</bdi></h3><div class="meta"><span>' + setSummary(s) + '</span>' + fieldBit('من', s.from) + '</div><div class="acts"><button class="btn ghost sm" type="button" data-bdel="' + i + '">احذف من البنك</button></div></div>'; }).join('') + '</div>' : '<div class="empty">البنك المشترك فارغ. أضف إليه من مجموعات معلّميك في الأسفل.</div>') +
+      '<h3 class="fhead">مجموعات معلّميك</h3>' + (ts.length ? '<div class="list">' + ts.map(function (x, i) { var had = inBank[x.set.id]; return '<div class="ecard"><h3><bdi>' + esc(x.set.title) + '</bdi></h3><div class="meta"><span>' + setSummary(x.set) + '</span>' + fieldBit('المعلّم', x.teacher) + '</div><div class="acts"><button class="btn ' + (had ? 'ghost' : 'sun') + ' sm" type="button" data-badd="' + i + '"' + (had ? ' disabled' : '') + '>' + (had ? 'في البنك' : 'أضف إلى البنك') + '</button></div></div>'; }).join('') + '</div>' : '<div class="empty">لا توجد مجموعات أسئلة لدى معلّميك بعد. تظهر هنا بعد أن يكتبها المعلّم وهو داخل بحسابه.</div>');
+    function save(next) { SC.saveBank(schoolInfo.id, next).then(function () { sc.bank = next; renderSchool(); toast('حُفظ'); }, function (e) { toast(scErr(e)); }); }
+    $$('[data-badd]', el).forEach(function (b) { b.onclick = function () { var x = ts[+b.getAttribute('data-badd')], s = x.set; save(bank.concat([{ id: 'b' + Date.now().toString(36), src: s.id, title: s.title, from: x.teacher, groups: s.groups || [], tf: s.tf || [], mcq: s.mcq || [] }])); }; });
+    $$('[data-bdel]', el).forEach(function (b) { b.onclick = function () { var i = +b.getAttribute('data-bdel'); confirmBox('هل تريد حذف هذه المجموعة من البنك المشترك؟', 'تبقى عند المعلّم الذي كتبها وعند من نسخها.', function () { save(bank.filter(function (x, j) { return j !== i; })); }); }; });
+  }
+  function scProfile(el) {
+    var info = schoolInfo || {};
+    el.innerHTML = '<div class="pcard"><form class="form" id="spForm"><label class="fld"><span>اسم المدرسة أو المؤسسة</span><input id="spName" maxlength="120" dir="auto" value="' + esc(info.name || '') + '"></label><div class="row"><button class="btn main" type="submit">احفظ الاسم</button></div></form>' +
+      '<h3 class="fhead">الشعار</h3><p class="small">يظهر الشعار في صفحة المدرسة، وفي جلسات معلّميك وتقاريرهم، وفي صفحة وليّ الأمر.</p>' +
+      '<div class="logobox">' + (info.logo ? '<img src="' + esc(info.logo) + '" alt="">' : '<span class="small mut">لا يوجد شعار بعد</span>') + '</div>' +
+      '<div class="row"><label class="btn sun filebtn">اختر صورة الشعار<input type="file" id="spLogo" accept="image/*" hidden></label>' + (info.logo ? '<button class="btn ghost" type="button" id="spNoLogo">احذف الشعار</button>' : '') + '</div><p class="small errline" id="spMsg"></p></div>';
+    function done() { renderSchoolBar(); renderSchool(); toast('حُفظ'); }
+    $('#spForm').onsubmit = function (e) {
+      e.preventDefault(); var nm = $('#spName').value.trim(); if (nm.length < 2) { $('#spMsg').textContent = 'اكتب اسم المدرسة (حرفان على الأقل)'; return; }
+      SC.setSchool(info.id, { name: nm }).then(function () { schoolInfo.name = nm; done(); }, function (er) { $('#spMsg').textContent = scErr(er); });
+    };
+    $('#spLogo').onchange = function () {
+      var file = this.files && this.files[0]; if (!file) return;
+      SC.shrinkLogo(file).then(function (url) { return SC.setSchool(info.id, { logo: url }).then(function () { schoolInfo.logo = url; done(); }); })
+        .then(null, function (er) { $('#spMsg').textContent = er && er.code === 'type' ? 'اختر صورة (PNG أو JPG)' : scErr(er); });
+    };
+    if ($('#spNoLogo')) $('#spNoLogo').onclick = function () { SC.setSchool(info.id, { logo: null }).then(function () { schoolInfo.logo = null; done(); }, function (er) { $('#spMsg').textContent = scErr(er); }); };
+  }
+
+  /* ----- student records + parent e-mail: the same panel for the school and for a teacher ----- */
+  function linksPanel(el, isSchool) {
+    var links = (isSchool ? sc.links : tLinks) || [], teachers = isSchool ? ((sc.ov && sc.ov.teachers) || []).filter(function (t) { return t.linked; }) : [];
+    var tname = {}; teachers.forEach(function (t) { tname[t.id] = t.name || t.email; });
+    el.innerHTML = '<div class="flowhead"><div><b>سجلات الطلاب وبريد وليّ الأمر</b><span>اكتب بريد وليّ الأمر في سجل الطالب. يدخل وليّ الأمر من بطاقة «وليّ أمر» بحساب Google بهذا البريد، فيرى نتائج ابنه فقط. اكتب اسم الطالب كما يكتبه هو عند دخول الجلسات.</span></div></div>' +
+      '<form class="form" id="lkForm"><div class="row2"><label class="fld"><span>اسم الطالب</span><input id="lkName" maxlength="60" dir="auto" autocomplete="off"></label><label class="fld"><span>الصف</span><input id="lkGrade" maxlength="20" dir="auto" placeholder="مثلًا: الخامس"></label><label class="fld"><span>الشعبة</span><input id="lkCls" maxlength="20" dir="auto" placeholder="مثلًا: أ"></label></div>' +
+      '<div class="row2"><label class="fld"><span>بريد وليّ الأمر (Gmail)</span><input id="lkMail" maxlength="254" dir="ltr" type="email" autocomplete="off" placeholder="parent@gmail.com"></label>' +
+      (isSchool ? '<label class="fld"><span>المعلّم</span><select id="lkT"><option value="">كل معلّمي المدرسة</option>' + teachers.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name || t.email) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+      '<p class="small errline" id="lkMsg"></p><div class="row"><button class="btn main" type="submit" id="lkAdd">أضف الطالب</button></div></form>' +
+      '<details class="qpaste"><summary>أضف قائمة طلاب دفعة واحدة</summary><div class="hint">طالب في كل سطر: الاسم، الصف، الشعبة، بريد وليّ الأمر (ويمكن اللصق من Excel).</div><textarea id="lkPaste" dir="auto" rows="4"></textarea><div class="row"><button class="btn" type="button" id="lkPasteGo">أضف القائمة</button></div></details>' +
+      (links.length ? '<div class="scroll"><table class="tbl"><thead><tr><th>الطالب</th><th>الصف</th><th>الشعبة</th><th>بريد وليّ الأمر</th>' + (isSchool ? '<th>المعلّم</th>' : '') + '<th></th></tr></thead><tbody>' + links.map(function (l) {
+        return '<tr><td><bdi>' + esc(l.student_name) + '</bdi></td><td><bdi>' + esc(l.grade || '—') + '</bdi></td><td><bdi>' + esc(l.class_name || '—') + '</bdi></td><td class="em"><bdi dir="ltr">' + esc(l.parent_email) + '</bdi></td>' + (isSchool ? '<td>' + (l.teacher_id ? '<bdi>' + esc(tname[l.teacher_id] || '') + '</bdi>' : '<span class="small mut">كل المعلّمين</span>') + '</td>' : '') + '<td><button class="btn ghost sm" type="button" data-lk="' + esc(l.id) + '">احذف</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد سجلات طلاب بعد.</div>');
+    function base() { return isSchool ? { school_id: schoolInfo.id } : { teacher_id: Auth.uid() }; }
+    function reload() { return SC.links().then(function (d) { if (isSchool) sc.links = d || []; else tLinks = d || []; if (isSchool) renderSchool(); else renderTeacher(); }); }
+    function add(rows, msg) {
+      return SC.addLinks(rows).then(function () { return reload(); }).then(function () { toast(msg); }, function (e) { var m = $('#lkMsg'); if (m) m.textContent = scErr(e); });
+    }
+    $('#lkForm').onsubmit = function (e) {
+      e.preventDefault(); var nm = $('#lkName').value.trim(), mail = $('#lkMail').value.trim().toLowerCase();
+      if (!nm) { $('#lkMsg').textContent = 'اكتب اسم الطالب'; return; }
+      if (!SC.parseEmails(mail).emails.length || SC.parseEmails(mail).emails[0] !== mail) { $('#lkMsg').textContent = 'اكتب بريد وليّ الأمر صحيحًا'; return; }
+      var r = base(); r.student_name = nm; r.grade = $('#lkGrade').value.trim(); r.class_name = $('#lkCls').value.trim(); r.parent_email = mail;
+      if (isSchool && $('#lkT').value) r.teacher_id = $('#lkT').value;
+      add([r], 'أُضيف الطالب');
+    };
+    $('#lkPasteGo').onclick = function () {
+      var p = SC.parseStudents($('#lkPaste').value);
+      if (!p.rows.length) { $('#lkMsg').textContent = 'لم أجد سطرًا صحيحًا. اكتب في كل سطر: الاسم، الصف، الشعبة، البريد'; return; }
+      add(p.rows.slice(0, 300).map(function (x) { var r = base(); for (var k in x) r[k] = x[k]; return r; }), p.bad.length ? 'أُضيفت القائمة، وبقيت أسطر غير صحيحة' : 'أُضيفت القائمة');
+    };
+    $$('[data-lk]', el).forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-lk'); confirmBox('هل تريد حذف سجل هذا الطالب؟', 'لن يرى وليّ الأمر نتائج ابنه بعد الحذف. نتائج الطالب نفسها لا تُحذف.', function () { SC.removeLink(id).then(reload, function (e) { toast(scErr(e)); }); }); }; });
+  }
+  var tLinks = null;
+  function teacherLinks(el) {
+    var s = Auth.session();
+    if (!s || !s.cloud || !scOnline()) { el.innerHTML = '<div class="empty">سجلات الطلاب وبريد وليّ الأمر تعمل بعد الدخول بحساب Google.</div>'; return; }
+    if (tLinks === null) { el.innerHTML = '<div class="empty">جارٍ التحميل…</div>'; SC.links().then(function (d) { tLinks = d || []; if (tTab === 'students') renderTeacher(); }, function (e) { el.innerHTML = '<div class="empty">' + scErr(e) + '</div>'; }); return; }
+    linksPanel(el, false);
+  }
+  /* the school's shared bank inside the teacher's «مجموعات أسئلتي» */
+  function teacherBank(box) {
+    if (!schoolInfo || !box) return;
+    SC.bank(schoolInfo.id).then(function (list) {
+      if (!list.length || !box.isConnected) return;
+      box.innerHTML = '<h3 class="fhead">من بنك المدرسة</h3><div class="list">' + list.map(function (s, i) { return '<div class="ecard setcard"><h3><bdi>' + esc(s.title) + '</bdi></h3><div class="meta"><span>' + setSummary(s) + '</span>' + fieldBit('من', s.from) + '</div><div class="acts"><button class="btn sun" type="button" data-sb="' + i + '">انسخ إلى مجموعاتي</button></div></div>'; }).join('') + '</div>';
+      $$('[data-sb]', box).forEach(function (b) { b.onclick = function () { var s = list[+b.getAttribute('data-sb')]; T.saveSet({ title: s.title, groups: (s.groups || []).slice(), tf: (s.tf || []).slice(), mcq: (s.mcq || []).slice() }); toast('نُسخت إلى مجموعاتك'); renderTeacher(); }; });
+    }, function () {});
+  }
+
+  /* ----- parent ----- */
+  function openParent() { stopAttract(); quitGame(); closeModal(); show('parent'); pageBar('#pa'); loadParent(); }
+  function loadParent() {
+    var el = $('#ppanel');
+    if (!scOnline()) { el.innerHTML = '<div class="empty">' + scErr({ code: 'offline' }) + '</div>'; return; }
+    el.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+    SC.children().then(renderParent, function (e) { el.innerHTML = '<div class="empty">' + scErr(e) + '</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="paRetry">حاول مرة أخرى</button></div>'; $('#paRetry').onclick = loadParent; });
+  }
+  function renderParent(kids) {
+    var el = $('#ppanel'), s = Auth.session() || {};
+    if (!kids || !kids.length) {
+      el.innerHTML = '<div class="pcard pempty"><h2>لا يوجد ابن مرتبط بحسابك بعد</h2><p>اطلب من معلّم ابنك أو من مدرسته أن يكتب بريدك هذا في سجل ابنك على منصة أفعل:</p>' +
+        (s.username ? '<p class="em big"><bdi dir="ltr">' + esc(s.username) + '</bdi></p>' : '') + '<p class="small">بعد إضافته، حدّث الصفحة فتظهر نتائج ابنك هنا.</p><div class="row" style="justify-content:center"><button class="btn main" type="button" id="paRe">حدّث</button></div></div>';
+      $('#paRe').onclick = loadParent; return;
+    }
+    el.innerHTML = kids.map(function (c) {
+      var sum = SC.childSummary(c), rs = c.results || [];
+      return '<div class="pcard kid"><div class="kidhead">' + (c.logo ? '<img class="klogo" src="' + esc(c.logo) + '" alt="">' : '') + '<div><h2><bdi>' + esc(c.name) + '</bdi></h2><div class="meta">' + fieldBit('الصف', c.grade) + fieldBit('الشعبة', c['class']) + (c.school ? '<span><bdi>' + esc(c.school) + '</bdi></span>' : '') + fieldBit('المعلّم', c.teacher) + '</div></div></div>' +
+        '<div class="stats"><div class="stat"><b>' + N(sum.n) + '</b><span>نشاط</span></div><div class="stat"><b>' + (sum.n ? N(sum.avg) + '٪' : '—') + '</b><span>المتوسط</span></div><div class="stat"><b>' + (sum.lv ? levelChip(sum.avg) : '—') + '</b><span>المستوى</span></div></div>' +
+        (rs.length ? '<div class="scroll"><table class="tbl"><thead><tr><th></th><th>اللعبة</th><th>النشاط</th><th>الدرجة</th><th>صحيحة</th><th>التاريخ</th></tr></thead><tbody>' + rs.map(function (r) {
+          return '<tr><td>' + levelChip(+r.p || 0) + '</td><td>' + gameName(r.g) + '</td><td><bdi>' + esc(r.title || '—') + '</bdi>' + (r.inc ? ' <span class="incb" title="لعب بالوضع المبسّط">دمج</span>' : '') + '</td><td class="n">' + N(+r.p || 0) + '٪</td><td class="n">' + N(+r.c || 0) + '/' + N(+r.tot || 0) + '</td><td class="n"><bdi dir="ltr">' + esc(r.d || '') + '</bdi></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج بعد. تظهر هنا بعد أن يلعب ابنك جلسة أو واجبًا عند معلّمه.</div>') + '</div>';
+    }).join('') + lvLegend(null);
+  }
+  /* where each signed-in role lands */
+  function homeFor() {
+    var r = Auth.role(), s = Auth.session();
+    if (s && s.cloud && cloudOn() && r === 'school') { openSchool(); return true; }
+    if (s && s.cloud && cloudOn() && r === 'parent') { openParent(); return true; }
+    return false;
+  }
+  $$('#scTabs .tab').forEach(function (b) { b.addEventListener('click', function () { sc.tab = b.getAttribute('data-stab'); AFAL.audio.click(); renderSchool(); }); });
 
   /* ---------- who is using the site: student or teacher (engine/auth.js) ----------
      First screen = role choice. Student: games + the exam-code box, no teacher tools.
@@ -1049,17 +1285,19 @@
     };
     setTimeout(function () { var f = $('#auName') || $('#auUser'); if (f) f.focus(); }, 50);
   }
-  function enterSite() { closeModal(); applyRole(); go('home'); startAttract(); }
+  function enterSite() { closeModal(); applyRole(); if (homeFor()) return; go('home'); startAttract(); loadTeacherSchool(); }
   function accountMenu() {
     var s = Auth.session(); if (!s) return roleScreen();
     var lbl = ROLE_AR[s.role] || 'طالب';
     openModal('<span class="kicker">' + lbl + (s.guest ? ' · دون حساب' : '') + '</span><h2>' + esc(s.name || lbl) + '</h2>' +
       (s.username ? '<p class="sub" dir="ltr">' + (s.cloud ? '' : '@') + esc(s.username) + '</p>' : '') +
-      (s.role === 'parent' || s.role === 'school' ? '<p class="hint">صفحة ' + (s.role === 'parent' ? 'ولي الأمر' : 'المدرسة') + ' الخاصة قيد الإعداد. يمكنك الآن تصفّح الألعاب وتجربتها.</p>' : '') +
+      ((s.role === 'parent' || s.role === 'school') && s.cloud ? '<div class="row" style="margin-bottom:8px"><button class="btn main" id="acMine">' + (s.role === 'school' ? 'صفحة المدرسة' : 'صفحة وليّ الأمر') + '</button><button class="btn" id="acGames">الألعاب</button></div>' : '') +
       '<div class="row"><button class="btn" id="acSwitch">' + (s.guest ? 'إنشاء حساب أو تسجيل الدخول' : 'تبديل الحساب أو الدور') + '</button><button class="btn ghost" id="acOut">تسجيل الخروج</button><button class="btn ghost" id="acNo">إغلاق</button></div>');
     $('#acSwitch').onclick = function () { Auth.signOut().then(function () { location.reload(); }); };
     $('#acOut').onclick = function () { Auth.signOut().then(function () { location.reload(); }); };
     $('#acNo').onclick = closeModal;
+    if ($('#acMine')) $('#acMine').onclick = function () { closeModal(); homeFor(); };
+    if ($('#acGames')) $('#acGames').onclick = function () { closeModal(); go('home'); };
   }
   function initRoles() {
     // a student goes straight in without an account (like joining a class game); an account stays optional to keep progress. A teacher needs an account.
@@ -1079,16 +1317,18 @@
     AFAL.version = '1.0.0';
     refreshPills(); renderTiles(); startAttract();
     initRoles(); openFromLink(); initLang();
+    if (!/[#&](x|r)=/.test(location.hash)) homeFor();
     // a teacher coming back from Google: turn the server sign-in into the site's session
     var hadSession = !!Auth.session();
     if (AFAL.cloud && AFAL.cloud.online() && AFAL.cloud.adopt) AFAL.cloud.adopt().then(function (s) {
       if (s) { applyRole(); enterSite(); toast('أهلًا بك'); }
       else if (hadSession && !Auth.session()) { applyRole(); roleScreen(); }   // the sign-in ended (not remembered)
+      else loadTeacherSchool();
     });
     if (AFAL.ads) { AFAL.ads.mountAll(D); AFAL.ads.guard(); }
 
     // dev hook for automated play tests (does nothing for players)
-    g.AFAL_DEV = { room: function () { return room; }, openRoom: openRoom, go: go, preLevel: preLevel, startSolo: startSolo, startLocal: startLocal, current: function () { return current; }, seats: seats, setGame: function (id) { curGame = id; mGame = id; }, openExamCode: openExamCode, GAMES: GAMES };
+    g.AFAL_DEV = { school: function (d) { schoolInfo = d.info; sc.ov = d.ov; sc.links = d.links || []; sc.bank = d.bank || []; if (d.tab) sc.tab = d.tab; stopAttract(); closeModal(); show('school'); pageBar('#sc'); renderSchoolBar(); renderSchool(); }, parent: function (kids) { stopAttract(); closeModal(); show('parent'); pageBar('#pa'); renderParent(kids); }, room: function () { return room; }, openRoom: openRoom, go: go, preLevel: preLevel, startSolo: startSolo, startLocal: startLocal, current: function () { return current; }, seats: seats, setGame: function (id) { curGame = id; mGame = id; }, openExamCode: openExamCode, GAMES: GAMES };
   }
   var fontsReady = D.fonts && D.fonts.load ? Promise.all([D.fonts.load('400 20px Lalezar'), D.fonts.load('900 20px Cairo'), D.fonts.load('700 20px Cairo')]) : Promise.resolve();
   Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 1500); })]).then(boot, boot);
