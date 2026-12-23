@@ -465,7 +465,8 @@
       });
       return s;
     }
-    function splitW(v) { return v.split(/[،,؛;\n]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+    function splitW(v) { return v.split(/[،,؛;\n\/|]|\s+[-–—]\s*|\s*[-–—]\s+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+    var WORD_BOXES = 10;
     function problems(it) {
       var e = [];
       if (it.t === 'mcq') {
@@ -503,7 +504,9 @@
         h += '<div class="small mut">يفرز الطالب الكلمات إلى هذه المجموعات.</div>';
         it.groups.forEach(function (g, j) {
           h += '<div class="qgrp" style="--qc:' + TILE[j % 4] + '"><input class="gl" dir="auto" data-f="gl" data-j="' + j + '" maxlength="40" placeholder="اسم المجموعة" value="' + esc(g.label) + '">' +
-            '<input dir="auto" data-f="gw" data-j="' + j + '" placeholder="كلمات المجموعة، بينها فاصلة" value="' + esc(g.items.join(I18N_SEP())) + '">' +
+            '<div class="qwords">' + Array.apply(null, Array(Math.max(WORD_BOXES, g.items.length))).map(function (x, k) {
+              return '<input dir="auto" data-f="gw" data-j="' + j + '" data-k="' + k + '" maxlength="40" placeholder="كلمة ' + N(k + 1) + '" value="' + esc(g.items[k] || '') + '">';
+            }).join('') + '</div>' +
             (it.groups.length > 2 ? '<button type="button" class="qx" data-act="delg" data-j="' + j + '" aria-label="احذف المجموعة">✕</button>' : '') + '</div>';
         });
         if (it.groups.length < 4) h += '<button type="button" class="btn ghost sm" data-act="addg">+ مجموعة</button>';
@@ -550,7 +553,7 @@
       var inp = e.target, c = inp.closest('.qcard'); if (!c) return;
       var i = +c.getAttribute('data-i'), it = items[i], f = inp.getAttribute('data-f'), j = +inp.getAttribute('data-j');
       if (f === 'q') it.q = inp.value; else if (f === 's') it.s = inp.value; else if (f === 'c') it.c[j] = inp.value;
-      else if (f === 'gl') it.groups[j].label = inp.value; else if (f === 'gw') it.groups[j].items = splitW(inp.value);
+      else if (f === 'gl') it.groups[j].label = inp.value; else if (f === 'gw') it.groups[j].items = [].concat.apply([], $$('input[data-f="gw"][data-j="' + j + '"]', c).map(function (x) { return splitW(x.value); }));
       refreshCard(i);
     });
     list.addEventListener('click', function (e) {
