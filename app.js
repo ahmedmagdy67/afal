@@ -1145,7 +1145,8 @@
     return scErr(e);
   }
   var MAIL_MSG = {
-    sent: 'أرسلنا رمزًا من ٦ أرقام إلى بريد ابنك. اطلبه منه واكتبه هنا.',
+    shown: 'أنشأنا رمزًا من ٦ أرقام يظهر لابنك حين يدخل إلى منصة أفعل بحسابه. اطلبه منه واكتبه هنا.',
+    sent: 'أرسلنا رمزًا من ٦ أرقام إلى بريد ابنك، ويظهر له أيضًا حين يدخل إلى منصة أفعل بحسابه. اطلبه منه واكتبه هنا.',
     wait: 'انتظر دقيقة ثم اطلب رمزًا جديدًا.',
     daily: 'وصلت إلى الحد اليومي للرسائل إلى هذا البريد. حاول غدًا.',
     no_mail: 'إرسال الرموز غير متاح الآن. حاول مرة أخرى لاحقًا.'
@@ -1169,14 +1170,14 @@
     var el = $('#ppanel'); kids = kids || []; fam = fam || { children: [] };
     var waiting = (fam.children || []).filter(function (c) { return !c.approved; });
     function waitRow(c) {
-      var note = c.code ? (c.mail === 'failed' ? 'تعذّر إرسال الرسالة إلى هذا البريد. تأكد من البريد ثم اطلب رمزًا جديدًا.' : 'أرسلنا رمزًا من ٦ أرقام إلى هذا البريد. اطلبه من ابنك واكتبه هنا.') : CODE_MSG.nocode;
+      var note = !c.code ? CODE_MSG.nocode : c.mail === 'sent' || c.mail === 'pending' ? 'أرسلنا رمزًا من ٦ أرقام إلى هذا البريد، ويظهر لابنك أيضًا حين يدخل إلى منصة أفعل بحسابه. اطلبه منه واكتبه هنا.' : 'يظهر لابنك رمز من ٦ أرقام حين يدخل إلى منصة أفعل بهذا البريد (من «وليّ أمري»). اطلبه منه واكتبه هنا.';
       return '<li class="codeask"><div class="cahead"><bdi dir="ltr">' + esc(c.email || '') + '</bdi><button class="btn ghost sm" type="button" data-unk="' + esc(c.id) + '">ألغِ الطلب</button></div>' +
         '<p class="small">' + note + '</p>' +
         (c.code ? '<form class="kidrow" data-code="' + esc(c.id) + '"><input type="text" inputmode="numeric" dir="ltr" maxlength="12" autocomplete="one-time-code" placeholder="123456" aria-label="الرمز"><button class="btn main" type="submit">تأكيد</button></form>' : '') +
         '<p class="small errline" data-cmsg="' + esc(c.id) + '"></p><button class="btn ghost sm" type="button" data-again="' + esc(c.id) + '">أرسل رمزًا جديدًا</button></li>';
     }
     var addCard = '<div class="pcard addkid"><h2>' + (kids.length ? 'أضف ابنًا آخر' : 'أضف حسابات أبنائك') + '</h2>' +
-      '<p class="sub">اكتب البريد الذي يدخل به ابنك إلى منصة أفعل، سواء كان بريد المدرسة أو بريده الشخصي. نرسل إلى هذا البريد رمزًا من ٦ أرقام، فاكتبه هنا ليكتمل الربط.</p>' +
+      '<p class="sub">اكتب البريد الذي يدخل به ابنك إلى منصة أفعل، سواء كان بريد المدرسة أو بريده الشخصي. يظهر لابنك رمز من ٦ أرقام حين يدخل بحسابه، فاطلبه منه واكتبه هنا ليكتمل الربط.</p>' +
       '<form class="form" id="kidForm"><div class="kidrow"><input id="kidMail" type="email" dir="ltr" maxlength="254" autocomplete="off" placeholder="student@school.edu" aria-label="بريد ابنك"><button class="btn main" type="submit" id="kidAdd">أضف</button></div><p class="small errline" id="kidMsg"></p></form>' +
       (waiting.length ? '<h3 class="fhead">بانتظار الرمز</h3><ul class="waitlist codelist">' + waiting.map(waitRow).join('') + '</ul>' : '') + '</div>';
     var cards = kids.map(function (c) {
@@ -1235,13 +1236,15 @@
   function studentCloud() { var s = Auth.session(); return !!(s && s.cloud && !s.guest && s.role === 'student' && scOnline()); }
   function familyStudent() { if (!studentCloud()) return; SC.family().then(familyStudentModal, function (e) { toast(scErr(e)); }); }
   function familyStudentModal(fam) {
-    var ps = (fam && fam.parents) || [], linked = ps.filter(function (p) { return p.approved; });
+    var ps = (fam && fam.parents) || [], linked = ps.filter(function (p) { return p.approved; }), asks = ps.filter(function (p) { return !p.approved && p.code; });
     openModal('<h2>وليّ أمري</h2>' +
+      asks.map(function (p) { return '<div class="famask"><p><b>طلب متابعة</b></p><p>يريد صاحب هذا البريد متابعة نتائجك في منصة أفعل:</p><p class="em"><bdi dir="ltr">' + esc(p.email) + '</bdi></p><p>إن كان وليّ أمرك فأعطه هذا الرمز ليكتبه في صفحته:</p><p class="famcode" dir="ltr">' + esc(p.code) + '</p><p class="small">الرمز صالح ٣٠ دقيقة. إن لم تعرف صاحب هذا البريد فاضغط «رفض».</p><div class="row"><button class="btn ghost" type="button" data-fn="' + esc(p.id) + '">رفض</button></div></div>'; }).join('') +
       (linked.length ? '<h3 class="fhead">مرتبط بحسابك</h3><ul class="waitlist">' + linked.map(function (p) { return '<li><bdi dir="ltr">' + esc(p.email) + '</bdi><button class="btn ghost sm" type="button" data-fx="' + esc(p.id) + '">فك الربط</button></li>'; }).join('') + '</ul>' : '') +
       '<form class="form" id="famForm"><label class="fld"><span>بريد وليّ أمرك</span><input id="famMail" type="email" dir="ltr" maxlength="254" autocomplete="off" placeholder="parent@gmail.com"></label><p class="small errline" id="famMsg"></p><div class="row"><button class="btn sun" type="submit" id="famAdd">اربط</button><button class="btn ghost" type="button" id="famNo">إغلاق</button></div></form>' +
       '<p class="small mut">يرى وليّ أمرك نتائج ما تلعبه وأنت داخل بحسابك فقط.</p>');
     function again() { SC.family().then(familyStudentModal, function (e) { toast(scErr(e)); }); }
     $$('#modalCard [data-fx]').forEach(function (b) { b.onclick = function () { b.disabled = true; SC.unlink(b.getAttribute('data-fx')).then(again, function (e) { toast(famErr(e)); }); }; });
+    $$('#modalCard [data-fn]').forEach(function (b) { b.onclick = function () { b.disabled = true; SC.unlink(b.getAttribute('data-fn')).then(function () { toast('رُفض الطلب'); again(); }, function (e) { toast(famErr(e)); }); }; });
     $('#famNo').onclick = closeModal;
     $('#famForm').onsubmit = function (e) {
       e.preventDefault(); var mail = $('#famMail').value.trim().toLowerCase(), ok = SC.parseEmails(mail).emails;
@@ -1249,6 +1252,11 @@
       $('#famAdd').disabled = true;
       SC.addParent(mail).then(function () { toast('تم الربط بوليّ أمرك'); again(); }, function (er) { $('#famAdd').disabled = false; $('#famMsg').textContent = famErr(er); });
     };
+  }
+  /* when a signed-in student arrives and a parent has asked to follow them, the code to give the parent opens at once */
+  function checkFamilyRequests() {
+    if (!studentCloud()) return;
+    SC.family().then(function (fam) { if ((fam.parents || []).some(function (p) { return !p.approved && p.code; }) && !$('#modal').classList.contains('on') && !current) familyStudentModal(fam); }, function () {});
   }
   /* a session or homework played while signed in counts for the linked parent */
   function recordForParent(p, r, kind) {
@@ -1343,7 +1351,7 @@
     };
     setTimeout(function () { var f = $('#auName') || $('#auUser'); if (f) f.focus(); }, 50);
   }
-  function enterSite() { closeModal(); applyRole(); if (homeFor()) return; go('home'); startAttract(); loadTeacherSchool(); }
+  function enterSite() { closeModal(); applyRole(); if (homeFor()) return; go('home'); startAttract(); loadTeacherSchool(); checkFamilyRequests(); }
   function accountMenu() {
     var s = Auth.session(); if (!s) return roleScreen();
     var lbl = ROLE_AR[s.role] || 'طالب';
@@ -1383,7 +1391,7 @@
     if (AFAL.cloud && AFAL.cloud.online() && AFAL.cloud.adopt) AFAL.cloud.adopt().then(function (s) {
       if (s) { applyRole(); enterSite(); toast('أهلًا بك'); }
       else if (hadSession && !Auth.session()) { applyRole(); roleScreen(); }   // the sign-in ended (not remembered)
-      else { loadTeacherSchool(); }
+      else { loadTeacherSchool(); checkFamilyRequests(); }
     });
     if (AFAL.ads) { AFAL.ads.mountAll(D); AFAL.ads.guard(); }
 
