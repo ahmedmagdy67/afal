@@ -59,10 +59,10 @@
   }
   function toSession(user, name, role) {
     var md = user.user_metadata || {};
-    return { uid: user.id, role: role || md.role || 'teacher', name: String(name || md.display_name || '').trim(), username: user.email, cloud: true };
+    return { uid: user.id, role: role || md.role || 'teacher', name: String(name || md.display_name || md.full_name || md.name || '').trim().slice(0, 40), username: user.email, cloud: true };
   }
   function loadProfile(user) {
-    return client.from('profiles').select('role, display_name, plan').eq('id', user.id).maybeSingle()
+    return client.from('profiles').select('role, display_name, plan, role_chosen').eq('id', user.id).maybeSingle()
       .then(function (r) { return r.data || null; }, function () { return null; });
   }
 
@@ -148,19 +148,73 @@
     };
   }
 
+  /* ---------- «تذكّرني»: where the teacher's sign-in is kept ----------
+     checked (default): localStorage, so the teacher stays signed in on this device;
+     unchecked: sessionStorage, so the sign-in ends when the browser is closed. */
+  var REM = 'afal.remember';
+  function remember() { try { return g.localStorage.getItem(REM) !== '0'; } catch (e) { return true; } }
+  function setRemember(on) { try { g.localStorage.setItem(REM, on ? '1' : '0'); } catch (e) {} }
+  var authStorage = {
+    getItem: function (k) { try { var v = g.localStorage.getItem(k); if (v == null) v = g.sessionStorage.getItem(k); return v; } catch (e) { return null; } },
+    setItem: function (k, v) { try { var keep = remember(); (keep ? g.localStorage : g.sessionStorage).setItem(k, v); (keep ? g.sessionStorage : g.localStorage).removeItem(k); } catch (e) {} },
+    removeItem: function (k) { try { g.localStorage.removeItem(k); g.sessionStorage.removeItem(k); } catch (e) {} }
+  };
+
+  /* ---------- teacher sign-in with Google ---------- */
+  function homeUrl() { return (CFG.siteUrl || (g.location.origin + g.location.pathname)).replace(/[?#].*$/, '').replace(/\/?$/, '/'); }
+  var PROLE = 'afal.pendingRole', ROLES = ['student', 'teacher', 'parent', 'school'];
+  function googleSignIn(keep, role, provider) {
+    if (!client) return Promise.reject(err('offline'));
+    setRemember(keep !== false);
+    try { g.localStorage.setItem(PROLE, ROLES.indexOf(role) >= 0 ? role : 'student'); } catch (e) {}
+    var ms = provider === 'azure';   // Microsoft: Outlook/Hotmail and school/work Microsoft 365 accounts
+    return client.auth.signInWithOAuth({ provider: ms ? 'azure' : 'google', options: ms ? { redirectTo: homeUrl(), scopes: 'email', queryParams: { prompt: 'select_account' } } : { redirectTo: homeUrl(), queryParams: { prompt: 'select_account' } } })
+      .then(function (r) { if (r && r.error) throw mapAuthError(r.error); });
+  }
+  /* after Google sends the teacher back (or on any visit): turn a Supabase sign-in into the site's session.
+     Resolves with the new session when one was adopted, otherwise null. Anonymous student sign-ins are ignored. */
+  function adopt() {
+    if (!client) return Promise.resolve(null);
+    var Auth = AFAL.auth;
+    return client.auth.getSession().then(function (r) {
+      var sess = r && r.data && r.data.session, user = sess && sess.user, cur = Auth.session();
+      try { if (/[?&]code=/.test(g.location.search) && g.history && g.history.replaceState) g.history.replaceState(null, '', g.location.pathname + g.location.hash); } catch (e) {}
+      if (!user || user.is_anonymous) {
+        // a remembered-off sign-in ended with the browser: drop the site session too
+        if (cur && cur.cloud && !cur.guest && Auth.clear) Auth.clear();
+        return null;
+      }
+      if (cur && cur.cloud && cur.uid === user.id) return null;
+      var picked = 'student'; try { picked = g.localStorage.getItem(PROLE) || 'student'; g.localStorage.removeItem(PROLE); } catch (e) {}
+      return loadProfile(user).then(function (p) {
+        // first Google sign-in: the role picked on the site is saved once on the server (then locked)
+        if (p && p.role_chosen === false) return client.rpc('set_my_role', { p_role: picked }).then(function (r) { if (!r.error && r.data) p.role = r.data; return p; }, function () { return p; });
+        return p;
+      }).then(function (p) {
+        var s = toSession(user, p && p.display_name, (p && p.role) || 'student');
+        Auth.set(s);
+        return pullSave(s.uid).then(function () { return s; });
+      });
+    }, function () { return null; });
+  }
+
   AFAL.cloud = {
     configured: configured,
     online: function () { return !!client; },
     isEmail: isEmail,
     init: function () {
       if (client || !configured()) return false;
-      client = g.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      client = g.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storage: authStorage } });
       if (AFAL.auth && AFAL.auth.useBackend) AFAL.auth.useBackend(SupabaseBackend(AFAL.auth.local));
       hookSave();
       return true;
     },
     channel: channel,
     homework: homework,
+    googleSignIn: googleSignIn,
+    adopt: adopt,
+    remember: remember,
+    providers: function () { var p = CFG.authProviders; return (p && p.length ? p : ['google']).slice(); },
     _backend: SupabaseBackend   // exposed for tests
   };
 })(typeof window !== 'undefined' ? window : global);

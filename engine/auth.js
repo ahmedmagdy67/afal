@@ -69,6 +69,8 @@
       });
     },
     signIn: function (username, password) { return backend.signIn(username, password).then(function (s) { write(SKEY, s); return s; }); },
+    set: function (s) { write(SKEY, s); return s; },          // used by the cloud layer after a Google sign-in
+    clear: function () { try { LS.removeItem(SKEY); } catch (e) {} },
     guest: function (role, name) { var s = { guest: true, role: role, name: String(name || '').trim() }; write(SKEY, s); return s; },
     signOut: function () { return backend.signOut().then(function () { try { LS.removeItem(SKEY); } catch (e) {} }); }
   };
