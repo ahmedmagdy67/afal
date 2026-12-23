@@ -602,3 +602,13 @@ kbd{direction:ltr;unicode-bidi:isolate}
 #role .rcard b{font-size:clamp(26px,4.4vh,40px)}
 #role .roleacc{margin-top:clamp(10px,2.4vh,28px);gap:clamp(6px,1.3vh,12px)}
 #role .roleacc .btn{padding-block:clamp(8px,1.6vh,15px);font-size:clamp(16px,2.4vh,20px)}
+
+/* v1.0.2 four role cards on one row (2x2 on phones); code row follows the page direction (input first, button after) */
+.code{direction:inherit}
+#role .rolecards.r4{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,16px)}
+@media (max-width:700px){#role .rolecards.r4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#role .rcard.rp{background:#7C6CF0;color:#fff;box-shadow:0 7px 0 #5546C9}
+#role .rcard.rsc{background:var(--sun);box-shadow:0 7px 0 var(--sunD)}
+#role .r4 .rcard b{font-size:clamp(22px,3.6vh,34px)}
+#role .rolenote{margin:clamp(10px,2vh,20px) 0 0;opacity:.85}
+#role .rolewrap{width:min(900px,100%)}
