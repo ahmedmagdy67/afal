@@ -186,7 +186,9 @@
       }
       if (cur && cur.cloud && cur.uid === user.id) return null;
       var picked = 'student'; try { picked = g.localStorage.getItem(PROLE) || 'student'; g.localStorage.removeItem(PROLE); } catch (e) {}
-      return loadProfile(user).then(function (p) {
+      // an e-mail on a school's teacher list is linked to that school first (and becomes a teacher if no role was chosen yet)
+      var linked = client.rpc('link_me').then(function (r) { return (r && !r.error && r.data && r.data[0]) || null; }, function () { return null; });
+      return linked.then(function () { return loadProfile(user); }).then(function (p) {
         // first Google sign-in: the role picked on the site is saved once on the server (then locked)
         if (p && p.role_chosen === false) return client.rpc('set_my_role', { p_role: picked }).then(function (r) { if (!r.error && r.data) p.role = r.data; return p; }, function () { return p; });
         return p;
@@ -210,6 +212,7 @@
       return true;
     },
     channel: channel,
+    client: function () { return client; },   // engine/school.js (school and parent pages)
     homework: homework,
     googleSignIn: googleSignIn,
     adopt: adopt,
