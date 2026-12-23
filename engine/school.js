@@ -3,7 +3,8 @@
      using one of those e-mails is linked to the school automatically (server function link_me). No codes.
    - School page data comes from the server function school_overview(): only the school's own teachers,
      their sessions/homework (exams) and results. Reports are built here (pure functions, tested in Node).
-   - Parent account: adds the e-mails of their children; each child confirms once; the parent sees only linked children.
+   - Parent account: adds the e-mails of their children; a 6-digit code goes to that e-mail and the parent types it
+     to finish the link (server functions family_request_child / family_resend / family_confirm). The parent sees only linked children.
    - Parent <-> child links are made by the parent and the child themselves (the teacher never handles parents).
    Without the server everything here resolves to an "offline" error and the pages say so. */
 (function (g) {
@@ -114,12 +115,13 @@
     saveBank: function (schoolId, sets) {
       try { return run(cl().from('school_bank').upsert({ school_id: schoolId, sets: sets, updated_at: new Date().toISOString() }).select('school_id')); } catch (e) { return Promise.reject(e); }
     },
-    /* parent <-> child links (no codes): the parent writes the child's e-mail and the child confirms once,
+    /* parent <-> child links: the parent writes the child's e-mail, a code goes to that e-mail and the parent types it;
        or the child writes the parent's e-mail. Only results of a student signed in to their own account count. */
     family: function () { return rpc('family_mine').then(function (d) { return d || { parents: [], children: [] }; }); },
     requestChild: function (email) { return rpc('family_request_child', { p_email: String(email || '').trim().toLowerCase() }); },
     addParent: function (email) { return rpc('family_add_parent', { p_email: String(email || '').trim().toLowerCase() }); },
-    answer: function (id, ok) { return rpc('family_answer', { p_id: id, p_ok: !!ok }); },
+    resend: function (id) { return rpc('family_resend', { p_id: id }); },
+    confirm: function (id, code) { return rpc('family_confirm', { p_id: id, p_code: String(code || '').replace(/\s+/g, '').slice(0, 20) }); },
     unlink: function (id) { return rpc('family_remove', { p_id: id }); },
     record: function (r) {
       try {
