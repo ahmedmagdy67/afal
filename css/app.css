@@ -612,3 +612,48 @@ kbd{direction:ltr;unicode-bidi:isolate}
 #role .r4 .rcard b{font-size:clamp(22px,3.6vh,34px)}
 #role .rolenote{margin:clamp(10px,2vh,20px) 0 0;opacity:.85}
 #role .rolewrap{width:min(900px,100%)}
+
+/* ---------- school page + parent page (2026-12-23) ---------- */
+.sbrand{display:flex;align-items:center;gap:10px;min-width:0;background:#fff;border-radius:18px;padding:6px 14px;box-shadow:0 5px 0 var(--ink);color:var(--bg);max-width:60vw}
+.sbrand .ptitle,.sbrand b{font:400 24px/1.1 Lalezar,Cairo,sans-serif;color:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbrand .sbadge{background:none;box-shadow:none;padding:0;margin:0}
+.sbadge{display:inline-flex;align-items:center;gap:10px;max-width:100%;background:#fff;color:var(--bg);border-radius:16px;padding:6px 14px;margin:0 0 12px;box-shadow:0 4px 0 var(--ink);font-weight:900}
+.sbadge img{height:38px;width:auto;max-width:90px;object-fit:contain;border-radius:6px}
+.sbadge bdi{font:400 22px/1.15 Lalezar,Cairo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gamesb{white-space:nowrap}
+#scTabs .tab{white-space:nowrap}
+.pcard{background:var(--bg2);border-radius:22px;padding:18px clamp(14px,3vw,24px);box-shadow:0 5px 0 var(--ink);margin-bottom:16px}
+.pcard h2{margin:0 0 6px;font-size:clamp(24px,4vw,32px);line-height:1.15}
+.pcard.setup{max-width:620px;margin:20px auto}
+.pempty{text-align:center;max-width:640px;margin:24px auto}
+.pempty p{font-weight:700;line-height:1.8}
+.em{word-break:break-all}
+.em.big{font-size:20px;font-weight:900;color:var(--sun)}
+#scEmails{min-height:90px}
+#lkPaste{min-height:110px}
+.filters{margin-top:4px}
+.stok{color:#3DDC84;font-weight:900}
+.stwait{color:var(--sun);font-weight:800}
+.addout{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:4px;font-weight:700;font-size:14px}
+.addout li{background:rgba(14,10,48,.5);border-radius:10px;padding:6px 10px;display:flex;gap:10px;flex-wrap:wrap}
+.addout li.ok span{color:#3DDC84}.addout li.no span{color:#FF4D6A}
+.rcard .lvrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lvn{display:inline-flex;align-items:center;gap:5px;font-weight:900}
+.avg{font-weight:800;color:#E2DEFF}.avg i,.meta i{font-style:normal;color:var(--mut)}
+.rcard .lvrow .btn{margin-inline-start:auto}
+.logobox{display:flex;align-items:center;justify-content:center;min-height:110px;background:#fff;border-radius:16px;margin:8px 0 12px;padding:10px;max-width:320px}
+.logobox img{max-height:120px;max-width:100%;object-fit:contain}
+.filebtn{cursor:pointer}
+.kidhead{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.klogo{height:56px;width:auto;max-width:110px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}
+.tbl bdi{unicode-bidi:isolate}
+@media (max-width:520px){
+  .sbrand{max-width:46vw;padding:5px 10px}
+  .sbrand .ptitle,.sbrand b,.sbadge bdi{font-size:18px}
+  .sbadge img{height:30px}
+  #school .pills,#parent .pills{gap:6px}
+  #school .gamesb,#parent .gamesb{padding:7px 10px;font-size:14px}
+  #school .ib.accb,#parent .ib.accb{max-width:28vw;padding:0 10px}
+  #scTabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+  .tbl{font-size:14px}.tbl th,.tbl td{padding:7px 6px}
+}
