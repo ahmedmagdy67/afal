@@ -767,7 +767,7 @@
     var e = T.getExam(repExam), rs = T.results(e.id).slice().sort(function (a, b) { return b.p - a.p; }), qs = T.questionStats(e);
     var hasGr = rs.some(function (r) { return r.gr != null; }), lvN = { r: 0, b: 0, g: 0 }; rs.forEach(function (r) { lvN[levelOf(r.p)]++; });
     var avg = rs.length ? Math.round(rs.reduce(function (a, r) { return a + r.p; }, 0) / rs.length) : 0, passN = rs.filter(function (r) { return r.p >= e.cfg.pass; }).length;
-    el.innerHTML = '<div class="form"><label class="fld"><span>الاختبار</span><select id="rEx">' + ex.map(function (x) { return opt(x.id, e.id, esc(x.title)); }).join('') + '</select></label></div>' +
+    el.innerHTML = '<div class="form"><label class="fld"><span>الاختبار</span><select id="rEx">' + ex.map(function (x) { return opt(x.id, e.id, esc(x.title)); }).join('') + '</select></label><div class="row" style="margin-top:8px"><button type="button" class="btn wsbtn" id="rWs">ورقة عمل</button></div></div>' +
       '<div class="stats" style="margin-top:12px"><div class="stat"><b>' + N(rs.length) + '</b><span>طالب</span></div><div class="stat"><b>' + N(avg) + '٪</b><span>المتوسط</span></div><div class="stat"><b>' + N(passN) + '</b><span>ناجح</span></div></div>' +
       (rs.length ? '<div class="lvlegend">' + ['r', 'b', 'g'].map(function (k) { return '<span>' + levelChip(k === 'g' ? 90 : k === 'b' ? 60 : 10) + ' ' + LEVEL[k][1] + ' <b>' + N(lvN[k]) + '</b></span>'; }).join('') + '<span class="small mut">أقل من ٥٠٪ · من ٥٠ إلى ٧٩٪ · ٨٠٪ فأكثر</span></div>' : '') +
       groupTable(e) +
@@ -778,6 +778,7 @@
       '<div class="form" style="margin-top:18px"><label class="fld"><span>أضف نتيجة طالب (الصق رمز النتيجة)</span><textarea class="codebox" id="rIn" placeholder="AFR…"></textarea></label></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn sun" id="rAdd">أضف</button>' + (e.hw && AFAL.cloud && AFAL.cloud.online() ? '<button class="btn main" id="rPull">اجلب النتائج الجديدة</button>' : '') + (rs.length ? '<button class="btn" id="rCopy">انسخ التقرير (للصق في Excel)</button>' : '') + '</div>';
     $('#rEx').onchange = function () { repExam = this.value; renderTeacher(); };
+    $('#rWs').onclick = function () { openWorksheet(T.getSet(e.setId), e); };
     $('#rAdd').onclick = function () {
       var codes = $('#rIn').value.split(/\s+/).filter(function (x) { return x.indexOf('AFR') === 0; });
       if (!codes.length) { toast('الصق رمز نتيجة يبدأ بـ AFR'); return; }
