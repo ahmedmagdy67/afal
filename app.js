@@ -374,7 +374,7 @@
         return '<div class="ecard setcard"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + setSummary(s) + '</span></div>' +
           '<div class="acts"><button class="btn main" data-live="' + s.id + '">اختر اللعبة وابدأ</button><button class="btn sun" data-hw="' + s.id + '">واجب منزلي</button></div>' +
           '<div class="acts minor"><button class="btn sm" data-ed="' + s.id + '">تعديل</button>' + (share ? '<button class="btn sm" data-sh="' + s.id + '">مشاركة مع زميل</button>' : '') +
-          '<button class="btn sm wsbtn" data-wss="' + s.id + '">ورقة عمل</button><button class="btn sm ghost" data-del="' + s.id + '">مسح</button></div></div>';
+          '<button class="btn sm wsbtn" data-wss="' + s.id + '">ورقة عمل</button><button class="btn sm ghost" data-del="' + s.id + '">حذف</button></div></div>';
       }).join('') + '</div>'
         : '<div class="empty">مكتبتك فارغة. اضغط «أسئلة جديدة» واكتب أسئلتك، أو انسخها من البنك الجاهز، أو الصقها من أي ملف.</div>') + '<div id="sbankBox"></div>';
     teacherBank($('#sbankBox'));
@@ -1432,7 +1432,7 @@
       var h = '';
       if (mode === 'in') h = '<form class="form" id="pwForm" autocomplete="on">' + fld('pwEmail', 'البريد الإلكتروني', 'email', 'username', ' maxlength="254" placeholder="name@gmail.com"') +
         fld('pwPass', 'كلمة المرور', 'password', 'current-password', ' maxlength="72"') +
-        '<p class="small errline" id="pwMsg"></p><div class="row"><button class="btn main" type="submit">ادخل</button></div>' +
+        '<p class="small errline" id="pwMsg"></p><div class="row"><button class="btn main" type="submit">تسجيل الدخول</button></div>' +
         '<div class="pwlinks"><button type="button" class="linkb" id="pwToUp">حساب جديد بالبريد</button><button type="button" class="linkb" id="pwToForgot">نسيت كلمة المرور؟</button></div></form>';
       else if (mode === 'up') h = '<form class="form" id="pwForm" autocomplete="on">' + fld('pwName', 'الاسم', 'text', 'name', ' maxlength="40"') +
         fld('pwEmail', 'البريد الإلكتروني', 'email', 'username', ' maxlength="254" placeholder="name@gmail.com"') +
