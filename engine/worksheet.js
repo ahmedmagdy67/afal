@@ -125,6 +125,7 @@
         standard: clean(meta.standard), objective: clean(meta.objective) },
       logos: opts.logos || [] };
     M.num = function (n) { return lang === 'ar' ? arDigits(n) : String(n); };
+    if (lang === 'ar') { M.meta.year = arDigits(M.meta.year); M.meta.grade = arDigits(M.meta.grade); }   /* the site shows Latin digits; an Arabic sheet uses Arabic-Indic */
     return M;
   }
   function counts(M) { var c = { r: 0, b: 0, g: 0 }; M.sections.forEach(function (s) { c[s.sym] = s.kind === 'cat' ? s.words.length : Math.max(1, (s.items || []).length); }); return c; }
