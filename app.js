@@ -89,6 +89,7 @@
   function show(name) { $$('.screen').forEach(function (s) { s.classList.toggle('on', s.id === name); }); if (AFAL.ads) AFAL.ads.guard(); }
   function go(name) {
     if (name === 'teacher' && AFAL.auth.role() !== 'teacher') { toast('غرفة المعلّم للمعلّمين فقط'); return; }
+    if (name === 'home' && AFAL.auth.role() === 'teacher' && AFAL.auth.session()) name = 'teacher';   // the teacher's home is the teacher page
     AFAL.audio.init(); AFAL.audio.click();
     if (current && name !== 'game') quitGame();
     show(name); closeModal();
@@ -98,7 +99,7 @@
     if (name === 'multi') renderSeats();
     if (name === 'shop') renderShop();
     if (name === 'settings') renderSettings();
-    if (name === 'teacher') renderTeacher();
+    if (name === 'teacher') { pageBar('#te'); renderTeacher(); }
     if (name === 'room') renderRoom();
     refreshPills();
   }
@@ -366,18 +367,63 @@
   }
   function setSummary(s) { var c = Q.count(s); return [c.cat ? N(c.cat) + ' تصنيف' : '', c.tf ? N(c.tf) + ' صواب وخطأ' : '', c.mcq ? N(c.mcq) + ' اختيار' : ''].filter(Boolean).join(' · '); }
   function renderSets(el) {
-    var sets = T.sets();
-    el.innerHTML = '<div class="flowhead"><div><b>كيف تعمل؟</b><span>اكتب مجموعة أسئلة مرة واحدة، ثم اختر أي لعبة: جلسة مباشرة في الصف يدخلها الطلاب برمز، أو واجب منزلي برابط.</span></div><button class="btn main big" id="newSet">+ مجموعة أسئلة جديدة</button></div>' +
-      (sets.length ? '<div class="list">' + sets.map(function (s) { return '<div class="ecard setcard"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + setSummary(s) + '</span></div><div class="acts"><button class="btn main" data-live="' + s.id + '">ابدأ جلسة مباشرة</button><button class="btn sun" data-hw="' + s.id + '">أرسل واجبًا</button><button class="btn" data-ed="' + s.id + '">تعديل</button><button class="btn wsbtn" data-wss="' + s.id + '">ورقة عمل</button><button class="btn ghost" data-del="' + s.id + '">مسح</button></div></div>'; }).join('') + '</div>'
-        : '<div class="empty">لا توجد مجموعات أسئلة بعد. أنشئ مجموعة واكتب أسئلتك، أو أضفها من البنك الجاهز، أو الصقها من أي ملف.</div>') + '<div id="sbankBox"></div>';
+    var sets = T.sets(), share = canShare();
+    el.innerHTML = '<div class="flowhead"><div><b>مكتبتي</b><span>اكتب أسئلتك مرة واحدة واحفظها هنا، ثم اختر نوع اللعبة وابدأ. يدخل الطلاب برمز الجلسة.</span></div><button class="btn main big" id="newSet">+ أسئلة جديدة</button></div>' +
+      '<div id="shInbox"></div>' +
+      (sets.length ? '<div class="list">' + sets.map(function (s) {
+        return '<div class="ecard setcard"><h3>' + esc(s.title) + '</h3><div class="meta"><span>' + setSummary(s) + '</span></div>' +
+          '<div class="acts"><button class="btn main" data-live="' + s.id + '">اختر اللعبة وابدأ</button><button class="btn sun" data-hw="' + s.id + '">واجب منزلي</button></div>' +
+          '<div class="acts minor"><button class="btn sm" data-ed="' + s.id + '">تعديل</button>' + (share ? '<button class="btn sm" data-sh="' + s.id + '">مشاركة مع زميل</button>' : '') +
+          '<button class="btn sm wsbtn" data-wss="' + s.id + '">ورقة عمل</button><button class="btn sm ghost" data-del="' + s.id + '">مسح</button></div></div>';
+      }).join('') + '</div>'
+        : '<div class="empty">مكتبتك فارغة. اضغط «أسئلة جديدة» واكتب أسئلتك، أو انسخها من البنك الجاهز، أو الصقها من أي ملف.</div>') + '<div id="sbankBox"></div>';
     teacherBank($('#sbankBox'));
+    if (share) sharedInbox($('#shInbox'));
     $('#newSet').onclick = function () { editSet(null); };
     $$('[data-ed]', el).forEach(function (b) { b.onclick = function () { editSet(T.getSet(b.getAttribute('data-ed'))); }; });
     $$('[data-live]', el).forEach(function (b) { b.onclick = function () { pickGame(T.getSet(b.getAttribute('data-live')), 'live'); }; });
     $$('[data-hw]', el).forEach(function (b) { b.onclick = function () { pickGame(T.getSet(b.getAttribute('data-hw')), 'hw'); }; });
+    $$('[data-sh]', el).forEach(function (b) { b.onclick = function () { shareSet(T.getSet(b.getAttribute('data-sh'))); }; });
     $$('[data-wss]', el).forEach(function (b) { b.onclick = function () { openWorksheet(T.getSet(b.getAttribute('data-wss')), null); }; });
     $$('[data-del]', el).forEach(function (b) { b.onclick = function () { confirmBox('هل تريد حذف مجموعة الأسئلة هذه؟', 'ستبقى الجلسات والواجبات المنشأة منها، لكن لن تتمكن من تعديلها.', function () { T.deleteSet(b.getAttribute('data-del')); renderTeacher(); }); }; });
   }
+  /* sharing a question set with a colleague: they get a copy in their library; the original stays the sender's */
+  function canShare() { var s = Auth.session(); return !!(s && s.cloud && !s.guest && cloudOn() && SC.share); }
+  var SHARE_MSG = { role: 'المشاركة للمعلّمين فقط.', self: 'هذا بريدك أنت. اكتب بريد زميلك.', bad: 'اكتب بريدًا صحيحًا، مثل name@school.com', daily: 'شاركت كثيرًا اليوم. جرّب غدًا.', size: 'هذه المجموعة كبيرة جدًا للمشاركة.' };
+  function shareSet(set) {
+    if (!set) return;
+    openModal('<span class="kicker">' + esc(set.title) + '</span><h2>مشاركة مع زميل</h2>' +
+      '<p class="sub">اكتب بريد زميلك المعلّم. تصله نسخة في صفحته حين يدخل منصة أفعل بهذا البريد، فيضيفها إلى مكتبته. نسختك تبقى كما هي.</p>' +
+      '<form class="form" id="shForm"><label class="fld"><span>بريد الزميل</span><input id="shEmail" type="email" dir="ltr" maxlength="254" autocomplete="off" placeholder="name@school.com"></label>' +
+      '<p class="small errline" id="shMsg"></p><div class="row"><button class="btn main" type="submit" id="shGo">أرسل النسخة</button><button class="btn ghost" type="button" id="shNo">رجوع</button></div></form>');
+    $('#shNo').onclick = closeModal;
+    setTimeout(function () { if ($('#shEmail')) $('#shEmail').focus(); }, 50);
+    $('#shForm').onsubmit = function (e) {
+      e.preventDefault(); var go = $('#shGo'); go.disabled = true; $('#shMsg').textContent = '';
+      SC.share($('#shEmail').value, set).then(function (r) {
+        if (r === 'ok') { closeModal(); toast('أُرسلت النسخة إلى زميلك'); return; }
+        go.disabled = false; $('#shMsg').textContent = SHARE_MSG[r] || 'تعذّر الإرسال، حاول مرة أخرى.';
+      }, function () { go.disabled = false; $('#shMsg').textContent = 'تعذّر الإرسال. تأكد من الاتصال وحاول مرة أخرى.'; });
+    };
+  }
+  function sharedInbox(box) {
+    SC.inbox().then(function (list) {
+      if (!list.length || !box || !box.isConnected) return;
+      box.innerHTML = '<h3 class="fhead">وصلتك من زملائك</h3><div class="list">' + list.map(function (x, i) {
+        var d = x.data || {}, who = x.from_name || x.from_email || '';
+        return '<div class="ecard setcard shared"><h3><bdi>' + esc(x.title || 'مجموعة أسئلة') + '</bdi></h3><div class="meta"><span>' + setSummary(d) + '</span>' + (who ? fieldBit('من', who) : '') + '</div>' +
+          '<div class="acts"><button class="btn main" data-take="' + i + '">أضف إلى مكتبتي</button><button class="btn ghost" data-skip="' + i + '">لا أريدها</button></div></div>';
+      }).join('') + '</div>';
+      function done(i, add) {
+        var x = list[i], d = x.data || {};
+        if (add) T.saveSet({ title: String(x.title || 'مجموعة أسئلة'), groups: (d.groups || []).slice(), tf: (d.tf || []).slice(), mcq: (d.mcq || []).slice() });
+        SC.dropShared(x.id).then(null, function () {}).then(function () { if (add) toast('أُضيفت إلى مكتبتك'); renderTeacher(); });
+      }
+      $$('[data-take]', box).forEach(function (b) { b.onclick = function () { b.disabled = true; done(+b.getAttribute('data-take'), true); }; });
+      $$('[data-skip]', box).forEach(function (b) { b.onclick = function () { b.disabled = true; done(+b.getAttribute('data-skip'), false); }; });
+    }, function () {});
+  }
+
   /* set -> game -> settings -> live session (code + QR) or homework (link + QR) */
   function pickGame(set, mode) {
     if (!set) return;
@@ -1016,7 +1062,7 @@
     btn.textContent = other ? other.name : '';   // shows the language you switch TO, in its own name (English / العربية)
     btn.title = other ? other.name : '';
     btn.onclick = function () { if (list.length > 2) { go('settings'); return; } if (other) I.set(other.code); };
-    ['#roleLang', '#scLang', '#paLang'].forEach(function (id) {   // the role, school and parent screens have their own switch
+    ['#roleLang', '#scLang', '#paLang', '#teLang'].forEach(function (id) {   // the role, school and parent screens have their own switch
       var rb = $(id); if (rb) { rb.textContent = btn.textContent; rb.title = btn.title; rb.onclick = function () { if (other) I.set(other.code); }; }
     });
   }
@@ -1046,6 +1092,7 @@
       if ($('#teacher').classList.contains('on')) renderTeacher();
     }, function () {});
   }
+  function openTeacher() { stopAttract(); quitGame(); closeModal(); show('teacher'); pageBar('#te'); renderTeacher(); loadTeacherSchool(); }
   function pageBar(sel) {
     var s = Auth.session(), b = $(sel + 'Acc'); if (b) { b.textContent = s ? (s.name || ROLE_AR[s.role] || '') : ''; b.onclick = accountMenu; }
   }
@@ -1305,6 +1352,7 @@
   /* where each signed-in role lands */
   function homeFor() {
     var r = Auth.role(), s = Auth.session();
+    if (s && r === 'teacher') { openTeacher(); return true; }
     if (s && s.cloud && cloudOn() && r === 'school') { openSchool(); return true; }
     if (s && s.cloud && cloudOn() && r === 'parent') { openParent(); return true; }
     return false;
@@ -1346,28 +1394,152 @@
       };
     });
   }
+  /* e-mail + password, under the Google button: sign in, new account (6-digit code to the e-mail), forgotten password */
+  var PW_ERR = {
+    email: 'اكتب بريدًا صحيحًا، مثل name@gmail.com', bad: 'اكتب بريدًا صحيحًا، مثل name@gmail.com', name: 'اكتب اسمك',
+    password: 'كلمة المرور من ٨ أحرف إلى ٧٢ حرفًا', short: 'كلمة المرور من ٨ أحرف إلى ٧٢ حرفًا', same: 'كلمتا المرور غير متطابقتين',
+    exists: 'لهذا البريد حساب من قبل. ادخل بكلمة المرور، أو اضغط «نسيت كلمة المرور؟».',
+    wrong: 'البريد أو كلمة المرور غير صحيحة', code: 'الرمز غير صحيح', expired: 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.',
+    tries: 'محاولات كثيرة. اطلب رمزًا جديدًا.', nocode: 'لا يوجد رمز صالح. اطلب رمزًا جديدًا.', wait: 'انتظر دقيقة ثم اطلب رمزًا جديدًا.',
+    daily: 'طلبت رموزًا كثيرة اليوم. جرّب غدًا.', busy: 'الخدمة مشغولة الآن. جرّب بعد قليل.', nouser: 'لا يوجد حساب بهذا البريد. أنشئ حسابًا جديدًا.',
+    failed: 'تعذّر إرسال الرسالة الآن. جرّب بعد قليل.', no_mail: 'تعذّر إرسال الرسالة الآن. جرّب بعد قليل.',
+    network: 'تعذّر الاتصال بالخادم، تحقّق من الإنترنت وحاول مرة أخرى', server: 'حدث خطأ، حاول مرة أخرى.'
+  };
+  function pwBlock() {
+    return '<div class="orline"><span>أو بالبريد وكلمة المرور</span></div><div class="pwbox" id="pwBox">' +
+      '<button class="btn pwopen" type="button" id="pwOpen">الدخول أو إنشاء حساب بالبريد</button></div>';
+  }
+  function wirePw(role) {
+    var box = $('#pwBox'); if (!box) return;
+    var st = { email: '', pass: '' };
+    function keep() { return $('#auRemember') ? $('#auRemember').checked : true; }
+    function msg(t) { var m = $('#pwMsg'); if (m) { m.textContent = t || ''; m.classList.remove('okline'); } }
+    function note(t) { var m = $('#pwMsg'); if (m) { m.textContent = t || ''; m.classList.add('okline'); } }
+    function busy(on) { $$('#pwBox button, #pwBox input').forEach(function (x) { x.disabled = !!on; }); }
+    function fld(id, label, type, ac, extra) { return '<label class="fld"><span>' + label + '</span><input id="' + id + '" type="' + type + '" dir="' + (type === 'text' ? 'auto' : 'ltr') + '" autocomplete="' + ac + '"' + (extra || '') + '></label>'; }
+    function val(id) { var x = $('#' + id); return x ? x.value : ''; }
+    function emailOk(e) { return /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/.test(e); }
+    function signIn() {
+      return AFAL.cloud.passwordSignIn(st.email, st.pass, keep(), role).then(function () { location.reload(); });
+    }
+    function mailed(r, next) {   // answer of the account function after a code was asked for
+      if (r && r.error) { busy(false); msg(PW_ERR[r.error] || PW_ERR.server); return; }
+      if (r && r.mail && r.mail !== 'sent') { busy(false); msg(PW_ERR[r.mail] || PW_ERR.failed); return; }
+      next();
+    }
+    function view(mode, keepMsg) {
+      var h = '';
+      if (mode === 'in') h = '<form class="form" id="pwForm" autocomplete="on">' + fld('pwEmail', 'البريد الإلكتروني', 'email', 'username', ' maxlength="254" placeholder="name@gmail.com"') +
+        fld('pwPass', 'كلمة المرور', 'password', 'current-password', ' maxlength="72"') +
+        '<p class="small errline" id="pwMsg"></p><div class="row"><button class="btn main" type="submit">ادخل</button></div>' +
+        '<div class="pwlinks"><button type="button" class="linkb" id="pwToUp">حساب جديد بالبريد</button><button type="button" class="linkb" id="pwToForgot">نسيت كلمة المرور؟</button></div></form>';
+      else if (mode === 'up') h = '<form class="form" id="pwForm" autocomplete="on">' + fld('pwName', 'الاسم', 'text', 'name', ' maxlength="40"') +
+        fld('pwEmail', 'البريد الإلكتروني', 'email', 'username', ' maxlength="254" placeholder="name@gmail.com"') +
+        fld('pwPass', 'كلمة المرور (٨ أحرف على الأقل)', 'password', 'new-password', ' maxlength="72"') +
+        fld('pwPass2', 'أعد كتابة كلمة المرور', 'password', 'new-password', ' maxlength="72"') +
+        '<p class="small errline" id="pwMsg"></p><div class="row"><button class="btn main" type="submit">أنشئ الحساب</button></div>' +
+        '<div class="pwlinks"><button type="button" class="linkb" id="pwToIn">لديك حساب؟ ادخل</button></div></form>';
+      else if (mode === 'code' || mode === 'reset') h = '<form class="form" id="pwForm" autocomplete="off"><p class="small">' +
+        (mode === 'code' ? 'أرسلنا رمزًا من ٦ أرقام إلى هذا البريد. اكتبه هنا.' : 'إن كان لهذا البريد حساب، فقد أرسلنا إليه رمزًا من ٦ أرقام. اكتبه هنا.') + '</p>' +
+        '<p class="small pwmail" dir="ltr" data-noi18n><b>' + esc(st.email) + '</b></p>' +
+        fld('pwCode', 'الرمز', 'text', 'one-time-code', ' inputmode="numeric" maxlength="12" dir="ltr"') +
+        (mode === 'reset' ? fld('pwPass', 'كلمة المرور الجديدة (٨ أحرف على الأقل)', 'password', 'new-password', ' maxlength="72"') + fld('pwPass2', 'أعد كتابة كلمة المرور', 'password', 'new-password', ' maxlength="72"') : '') +
+        '<p class="small errline" id="pwMsg"></p><div class="row"><button class="btn main" type="submit">' + (mode === 'code' ? 'تأكيد' : 'احفظ كلمة المرور') + '</button>' +
+        '<button type="button" class="btn ghost" id="pwAgain">أرسل رمزًا جديدًا</button></div>' +
+        '<div class="pwlinks"><button type="button" class="linkb" id="pwToIn">رجوع إلى الدخول</button></div></form>';
+      else if (mode === 'forgot') h = '<form class="form" id="pwForm"><p class="small">اكتب بريد حسابك، ونرسل إليه رمزًا لتغيير كلمة المرور.</p>' +
+        fld('pwEmail', 'البريد الإلكتروني', 'email', 'username', ' maxlength="254" placeholder="name@gmail.com"') +
+        '<p class="small errline" id="pwMsg"></p><div class="row"><button class="btn main" type="submit">أرسل الرمز</button></div>' +
+        '<div class="pwlinks"><button type="button" class="linkb" id="pwToIn">رجوع إلى الدخول</button></div></form>';
+      var oldMsg = keepMsg && $('#pwMsg') ? $('#pwMsg').textContent : '';
+      box.innerHTML = h;
+      if ($('#pwEmail') && st.email) $('#pwEmail').value = st.email;
+      if (keepMsg) note(oldMsg);
+      if ($('#pwToUp')) $('#pwToUp').onclick = function () { st.email = val('pwEmail').trim().toLowerCase(); view('up'); };
+      if ($('#pwToIn')) $('#pwToIn').onclick = function () { if ($('#pwEmail')) st.email = val('pwEmail').trim().toLowerCase(); view('in'); };
+      if ($('#pwToForgot')) $('#pwToForgot').onclick = function () { st.email = val('pwEmail').trim().toLowerCase(); view('forgot'); };
+      if ($('#pwAgain')) $('#pwAgain').onclick = function () {
+        busy(true); msg('');
+        AFAL.cloud.account({ action: mode === 'code' ? 'resend' : 'forgot', email: st.email }).then(function (r) {
+          if (r && r.confirmed) { busy(false); view('in'); note('بريدك مؤكَّد. ادخل بكلمة المرور.'); return; }
+          mailed(r, function () { busy(false); note('أرسلنا رمزًا جديدًا.'); });
+        });
+      };
+      var first = $('#pwName') || $('#pwEmail') || $('#pwCode'); if (first && !first.value) setTimeout(function () { first.focus(); }, 30); else if ($('#pwPass')) setTimeout(function () { $('#pwPass').focus(); }, 30);
+      $('#pwForm').onsubmit = function (e) {
+        e.preventDefault(); msg('');
+        if ($('#pwEmail')) { st.email = val('pwEmail').trim().toLowerCase(); if (!emailOk(st.email)) { msg(PW_ERR.email); return; } }
+        if (mode === 'in') {
+          st.pass = val('pwPass'); if (!st.pass) { msg(PW_ERR.wrong); return; }
+          busy(true);
+          signIn().then(null, function (er) {
+            if (er && er.code === 'confirm') {   // created but not confirmed yet: send a fresh code and ask for it
+              AFAL.cloud.account({ action: 'resend', email: st.email }).then(function (r) {
+                busy(false);
+                if (r && r.error === 'wait') { view('code'); msg('بريدك لم يُؤكَّد بعد. اكتب الرمز الذي وصلك.'); return; }
+                mailed(r, function () { busy(false); view('code'); note('بريدك لم يُؤكَّد بعد. أرسلنا إليه رمزًا جديدًا.'); });
+              });
+              return;
+            }
+            busy(false); msg(er && er.code === 'network' ? PW_ERR.network : PW_ERR.wrong);
+          });
+        } else if (mode === 'up') {
+          var name = val('pwName').trim(); st.pass = val('pwPass');
+          if (!name) { msg(PW_ERR.name); return; }
+          if (st.pass.length < 8 || st.pass.length > 72) { msg(PW_ERR.short); return; }
+          if (st.pass !== val('pwPass2')) { msg(PW_ERR.same); return; }
+          busy(true);
+          AFAL.cloud.account({ action: 'signup', email: st.email, password: st.pass, name: name }).then(function (r) { mailed(r, function () { busy(false); view('code'); }); });
+        } else if (mode === 'code') {
+          var c = val('pwCode'); if (!c.trim()) { msg(PW_ERR.code); return; }
+          busy(true);
+          AFAL.cloud.account({ action: 'confirm', email: st.email, code: c }).then(function (r) {
+            if (!r || !r.ok) { busy(false); msg(PW_ERR[r && r.error === 'wrong' ? 'code' : (r && r.error)] || PW_ERR.server); return; }
+            if (!st.pass) { busy(false); view('in'); note('تأكّد بريدك. ادخل بكلمة المرور.'); return; }
+            signIn().then(null, function () { busy(false); view('in'); note('تأكّد بريدك. ادخل بكلمة المرور.'); });
+          });
+        } else if (mode === 'forgot') {
+          busy(true);
+          AFAL.cloud.account({ action: 'forgot', email: st.email }).then(function (r) { mailed(r, function () { busy(false); view('reset'); }); });
+        } else if (mode === 'reset') {
+          var rc = val('pwCode'); st.pass = val('pwPass');
+          if (!rc.trim()) { msg(PW_ERR.code); return; }
+          if (st.pass.length < 8 || st.pass.length > 72) { msg(PW_ERR.short); return; }
+          if (st.pass !== val('pwPass2')) { msg(PW_ERR.same); return; }
+          busy(true);
+          AFAL.cloud.account({ action: 'reset', email: st.email, code: rc, password: st.pass }).then(function (r) {
+            if (!r || !r.ok) { busy(false); msg(PW_ERR[r && r.error === 'wrong' ? 'code' : (r && r.error)] || PW_ERR.server); return; }
+            signIn().then(null, function () { busy(false); view('in'); note('تغيّرت كلمة المرور. ادخل بها الآن.'); });
+          });
+        }
+      };
+    }
+    $('#pwOpen').onclick = function () { view('in'); };
+  }
   function authModal(role, mode) {
     var signup = mode !== 'in', cloud = cloudOn();
     if (!ROLE_AR[role]) role = 'student';
     if (cloud) {
       // server on: everyone (student, teacher, parent, school) signs in with Google; the same button creates the account the first time
       openModal('<h2>' + (role === 'student' ? 'دخول الطالب' : role === 'teacher' ? 'دخول المعلّم' : role === 'parent' ? 'دخول وليّ الأمر' : 'دخول المدرسة أو المؤسسة') + '</h2>' +
-        '<p class="sub">ادخل بحساب Google. أول مرة يُنشأ حسابك تلقائيًا.</p>' +
+        '<p class="sub">ادخل بحساب Google أو ببريدك وكلمة مرور. أول مرة يُنشأ حسابك.</p>' +
         googleBlock('المتابعة بحساب Google') +
         '<p class="small errline" id="auMsg"></p>' +
+        (AFAL.cloud.passwordSignIn ? pwBlock() : '') +
         (role === 'student' ? '<div class="guestbox"><b>ليس لديك حساب Google؟</b><span class="small">ادخل دون حساب برمز المعلّم واسمك فقط.</span><button class="btn" type="button" id="auGuest">متابعة دون حساب</button></div>' : '') +
         '<div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="auBack">رجوع</button></div>' +
         '<p class="small mut">يبقى دورك في الحساب كما اخترته أول مرة.</p>');
       $('#auBack').onclick = function () { closeModal(); roleScreen(); };
       if ($('#auGuest')) $('#auGuest').onclick = function () { Auth.guest('student', ''); enterSite(); };
       wireGoogle(role);
+      wirePw(role);
       return;
     }
     // no server: the original on-device accounts (student / teacher)
     var T2 = role === 'teacher';
     role = T2 ? 'teacher' : 'student';
     openModal('<h2>' + (signup ? 'إنشاء حساب' : 'تسجيل الدخول') + '</h2>' +
-      (signup ? '<div class="tabs2 aurole"><button type="button" class="' + (!T2 ? 'on' : '') + '" id="auRS">أنا طالب</button><button type="button" class="' + (T2 ? 'on' : '') + '" id="auRT">أنا معلّم</button></div>' : '') +
+      (signup ? '<div class="tabs2 aurole"><button type="button" class="' + (!T2 ? 'on' : '') + '" id="auRS">طالب</button><button type="button" class="' + (T2 ? 'on' : '') + '" id="auRT">معلّم</button></div>' : '') +
       '<div class="tabs2"><button type="button" class="' + (signup ? 'on' : '') + '" id="auUp">حساب جديد</button><button type="button" class="' + (!signup ? 'on' : '') + '" id="auIn">تسجيل الدخول</button></div>' +
       '<form class="form" id="auForm" autocomplete="on">' +
       (signup ? '<label class="fld"><span>الاسم</span><input id="auName" dir="auto" maxlength="40" autocomplete="name" placeholder="' + (T2 ? 'مثلًا: أ. أحمد' : 'اسمك كما يراه المعلّم') + '"></label>' : '') +
