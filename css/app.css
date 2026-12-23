@@ -577,3 +577,17 @@ kbd{direction:ltr;unicode-bidi:isolate}
 .cb-res.win b{color:var(--sun)}.cb-res.lose b{color:var(--coral)}
 .cb-final{font:400 64px Lalezar,Cairo,sans-serif;direction:ltr}
 @media (max-width:700px){.cb-board{top:60px;padding:2px 12px}.cb-board b{font-size:22px}.cb-know{top:98px}.cb-main{inset:120px 10px 10px}.cb-att{top:120px}.cb-pw{top:118px}}
+
+/* teacher sign-in with Google + «تذكّرني» */
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;color:#1f1f1f;font-weight:900;border:0;border-radius:14px;padding:13px 16px;margin:6px 0 4px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.gbtn:disabled{opacity:.6}
+.gbtn .glogo{flex:none}
+.rem{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;font-weight:800;cursor:pointer}
+.rem input{width:20px;height:20px;accent-color:var(--sun,#FFC83D)}
+.aurole4 button{padding:10px 6px}
+/* role screen: when it is taller than the window, keep the top reachable (no cut-off logo) and never wider than the screen */
+#role{justify-content:flex-start}
+#role .rolewrap{margin-block:auto;max-width:100%;box-sizing:border-box}
+.rolecards{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:600px){.rolecards{grid-template-columns:minmax(0,1fr)}}
+.rcard b{overflow-wrap:anywhere}
