@@ -3,8 +3,8 @@
      using one of those e-mails is linked to the school automatically (server function link_me). No codes.
    - School page data comes from the server function school_overview(): only the school's own teachers,
      their sessions/homework (exams) and results. Reports are built here (pure functions, tested in Node).
-   - Parent account: adds the e-mails of their children; a 6-digit code goes to that e-mail and the parent types it
-     to finish the link (server functions family_request_child / family_resend / family_confirm). The parent sees only linked children.
+   - Parent account: adds the e-mails of their children; a 6-digit code is e-mailed to that address (Edge Function family-code,
+     sent from Gmail) and the parent types it (family_confirm). The child is not involved. The parent sees only linked children.
    - Parent <-> child links are made by the parent and the child themselves (the teacher never handles parents).
    Without the server everything here resolves to an "offline" error and the pages say so. */
 (function (g) {
@@ -14,6 +14,22 @@
   function cl() { var c = AFAL.cloud && AFAL.cloud.client && AFAL.cloud.client(); if (!c) throw err('offline'); return c; }
   function run(p) { return p.then(function (r) { if (r && r.error) throw err(/schools only/.test(r.error.message || '') ? 'denied' : 'server', r.error); return r ? r.data : null; }); }
   function rpc(fn, args) { try { return run(cl().rpc(fn, args || {})); } catch (e) { return Promise.reject(e); } }
+  /* the Edge Function family-code makes the code and e-mails it to the child's address; the code never comes back to the browser */
+  function sendCode(body) {
+    try {
+      var c = cl();
+      if (!c.functions || typeof c.functions.invoke !== 'function') return Promise.reject(err('nomail'));
+      return c.functions.invoke('family-code', { body: body }).then(function (r) {
+        if (!r || !r.error) return r ? r.data : null;
+        var ctx = r.error.context, st = ctx && ctx.status;
+        var p = ctx && typeof ctx.json === 'function' ? ctx.json().catch(function () { return {}; }) : Promise.resolve({});
+        return p.then(function (b) {
+          if (b && b.error) throw err(/only|self|bad email|limit|no email|not signed in/.test(b.error) ? 'server' : 'nomail', { message: b.error });
+          throw err(st === 404 || !st ? 'nomail' : 'server', r.error);
+        });
+      });
+    } catch (e) { return Promise.reject(e); }
+  }
 
   /* ---------- pure helpers (no server) ---------- */
   function levelOf(p) { return p >= 80 ? 'g' : p >= 50 ? 'b' : 'r'; }
@@ -118,9 +134,9 @@
     /* parent <-> child links: the parent writes the child's e-mail, a code goes to that e-mail and the parent types it;
        or the child writes the parent's e-mail. Only results of a student signed in to their own account count. */
     family: function () { return rpc('family_mine').then(function (d) { return d || { parents: [], children: [] }; }); },
-    requestChild: function (email) { return rpc('family_request_child', { p_email: String(email || '').trim().toLowerCase() }); },
+    requestChild: function (email) { return sendCode({ email: String(email || '').trim().toLowerCase() }); },
     addParent: function (email) { return rpc('family_add_parent', { p_email: String(email || '').trim().toLowerCase() }); },
-    resend: function (id) { return rpc('family_resend', { p_id: id }); },
+    resend: function (id) { return sendCode({ id: id }); },
     confirm: function (id, code) { return rpc('family_confirm', { p_id: id, p_code: String(code || '').replace(/\s+/g, '').slice(0, 20) }); },
     unlink: function (id) { return rpc('family_remove', { p_id: id }); },
     record: function (r) {
