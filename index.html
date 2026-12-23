@@ -81,7 +81,6 @@
     </div>
     <div class="tiles" id="tiles"></div>
     <div class="side">
-      <button class="tcard" data-go="teacher"><b>أنا معلّم</b><span>مجموعة أسئلة واحدة تعمل في كل الألعاب: جلسة مباشرة في الصف أو واجب منزلي</span><em>اختر المجموعة ← اختر اللعبة ← ابدأ الجلسة</em></button>
       <form class="ccard" id="codeForm"><b>لديك رمز؟</b><div class="code"><input id="codeIn" placeholder="رمز الجلسة" aria-label="رمز الجلسة أو الواجب" autocomplete="off" autocapitalize="characters" dir="ltr"><button class="btn sun" type="submit">ادخل</button></div></form>
     </div>
     <div class="adwrap" data-ad="games" hidden></div>
@@ -161,13 +160,16 @@
 <!-- TEACHER -->
 <section class="screen" id="teacher" aria-label="المعلّم">
   <header class="bar">
-    <button class="ib" data-go="home" aria-label="رجوع"><svg width="22" height="22"><use href="#i-back"/></svg></button>
-    <h2 style="margin:0;font-size:30px">غرفة المعلّم</h2><span></span>
+    <div class="sbrand" id="teBrand"><svg width="36" height="36"><use href="#i-logo"/></svg><b class="ptitle">صفحة المعلّم</b></div>
+    <div class="pills">
+      <button class="ib langb" id="teLang" type="button" data-noi18n>EN</button>
+      <button class="ib accb" id="teAcc" type="button" aria-label="الحساب"></button>
+    </div>
   </header>
   <div class="scroll"><div class="wrap">
     <div id="tschool"></div>
     <div class="tabs" role="tablist">
-      <button class="tab on" data-tab="sets">مجموعات أسئلتي</button><button class="tab" data-tab="exams">الجلسات والواجبات</button><button class="tab" data-tab="results">التقرير</button>
+      <button class="tab on" data-tab="sets">مكتبتي</button><button class="tab" data-tab="exams">الجلسات والواجبات</button><button class="tab" data-tab="results">التقرير</button>
     </div>
     <div id="tpanel"></div>
     <div class="adwrap" data-ad="teacher" hidden></div>
@@ -259,7 +261,7 @@ if (window.AFAL_CONFIG && AFAL_CONFIG.supabaseUrl && AFAL_CONFIG.supabaseAnonKey
 <script src="engine/ads.js?v=1.0.5"></script>
 <script src="engine/teacher.js?v=1.0.5"></script>
 <script src="engine/school.js?v=1.1.2"></script>
-<script src="engine/worksheet.js?v=1.0.0"></script>
+<script src="engine/worksheet.js?v=1.0.1"></script>
 <script src="games/sortfactory/sim.js?v=1.0.5"></script>
 <script src="games/sortfactory/render.js?v=1.0.5"></script>
 <script src="games/sortfactory/game.js?v=1.0.5"></script>
